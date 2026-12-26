@@ -1,6 +1,6 @@
 {
   "name": "loopdeck",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "100% local-first offline dance mirror, real-time 4-fader stem/EQ mixer, pitch-preserving speed trainer, and A-B loop practice deck.",
   "type": "module",
   "license": "MIT",

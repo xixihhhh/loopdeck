@@ -33,7 +33,7 @@ Zero cloud upload · Unlimited local tracks · Free MIT alternative to Moises.ai
 
 Dancers, choreographers, singers, guitarists, and drummers spend hours looping tricky 8-counts, mirroring choreography, isolating drums or vocals, and ramping tempo from `70%` back up to `100%`. Existing tools either charge **$48–$300/year**, cap uploads at 5 songs/month, or upload private studio videos to remote servers.
 
-**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Click the top **`100% LOCAL · ZERO UPLOAD`** badge anytime to inspect live `PerformanceObserver` telemetry (`Uploaded Bytes: 0 B · External Requests: 0`), or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
+**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Click the top **`100% LOCAL · ZERO UPLOAD`** badge anytime to inspect live `PerformanceObserver` telemetry (`Uploaded Bytes: 0 B · External Requests: 0`), or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
 
 | Capability | LoopDeck (MIT) | Moises.ai ($48–$300/yr) | Paid Dance Mirror Apps |
 | :--- | :---: | :---: | :---: |
@@ -44,7 +44,7 @@ Dancers, choreographers, singers, guitarists, and drummers spend hours looping t
 | **Auto Step-Up Tempo Ramp + Pitch Lock** | Built-in (`0.25×–1.50×`) | Paid tier | Basic speed only |
 | **Export Trimmed A-B Practice Loop WAV (Stems + Speed)** | Built-in OLA time-stretch `.wav` | Paid tier | None |
 | **Practice Session Log & Tempo Mastery Tracker** | Built-in `localStorage` + CSV | None | None |
-| **4-Beat Count-In Pre-Roll & Tap Tempo** | Built-in (`C`, `T`) | Paid tier | Rare |
+| **Auto BPM Detector + Full-Stage Visual Count-In (`4·3·2·1`)** | Pure-local onset-flux BPM + `½×`/`2×` + 3m stage overlay (`C`, `T`) | Paid tier | Rare |
 | **Bilingual EN / 简体中文 + Obsidian / Alabaster** | Built-in | Partial | Partial |
 
 ---
@@ -70,7 +70,7 @@ Dancers, choreographers, singers, guitarists, and drummers spend hours looping t
 ### 4. Interactive High-DPI Waveform, Colored Sections & Multi-Format Exports
 - Real decoded audio peak waveform with beat-grid bar numbers and draggable **`A` / `B`** machined handles.
 - **Color-Coded Sections** (`Intro`, `Verse`, `Pre-Chorus`, `Chorus`, `Dance Break`, `Bridge`) saved automatically per track in `localStorage`.
-- **4-Beat Pre-Roll Count-In Metronome (`C` / `K` / `T`)** with synthesized studio woodblock clicks and live BPM tap-tempo detector.
+- **Pure-Local Automatic BPM Detector & Full-Stage Visual Count-In (`4 · 3 · 2 · 1`)**: Automatically analyzes loaded songs/videos in browser RAM via energy-onset flux + comb autocorrelation (`60..190 BPM`, confidence badge, 1-click **Auto BPM** & `½×` / `2×` octave correction synced directly to the metronome & beat grid). When Count-In (`C`) is active, a huge high-contrast `4 · 3 · 2 · 1` typographic countdown with expanding beat pulse rings and 4-segment beat progress bar overlays the mirror stage (readable from 3 meters away), tightly locked to the Web Audio woodblock clock and disappearing seamlessly on beat 1.
 - **Export Trimmed A-B Practice Loop WAV (with Stems + Speed)**: Renders the exact selected A–B loop section with your live 4-fader stem mix AND current speed/Pitch Lock settings (Hann-windowed OLA time-stretch) directly into a downloadable local 16-bit PCM `.wav` practice track.
 - **Practice Session Log & Tempo Mastery Tracker**: Persists practice minutes, completed A–B loops, and highest mastered speed per track & section in `localStorage`, with per-section mastery badges and CSV export.
 - **Installable Offline PWA**: Click **Install Offline App** in the header to install LoopDeck locally with a cache-first Service Worker (`sw.js`).
@@ -89,24 +89,24 @@ LoopDeck also ships as a zero-runtime-dependency Node CLI (`Node >= 20`):
 
 ```bash
 # 1. Start the offline Web Studio locally (no internet required)
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck serve --port 4173
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck serve --port 4173
 
 # 2. Separate any local video or song into 4 WAV stems using local FFmpeg + Demucs
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
 # Preview exact commands without running:
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./choreography.mp4 --dry-run
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./choreography.mp4 --dry-run
 
 # 3. Generate the built-in 4-stem WAV demo pack locally on disk
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck demo --out ./demo-stems --track urban-120
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck demo --out ./demo-stems --track urban-120
 
 # 4. Create, export, and bundle portable offline practice sessions (with SHA-256 manifest)
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
 
 # 5. Check local Node / FFmpeg / Demucs environment
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck doctor
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck doctor
 ```
 
 ---
@@ -142,7 +142,7 @@ npm install
 npm run dev        # Vite dev server
 npm run typecheck  # Strict TypeScript check (Web Studio + CLI)
 npm run build      # Builds static studio into docs/ and CLI into dist/cli.js
-npm test           # Runs 52 Vitest unit & CLI integration tests
+npm test           # Runs 66 Vitest unit & CLI integration tests
 ```
 
 ## License

@@ -47,7 +47,7 @@ const coreAssets = [
   ...builtAssets,
 ];
 
-const swSource = `const CACHE_NAME = 'loopdeck-pwa-v0.3.1';
+const swSource = `const CACHE_NAME = 'loopdeck-pwa-v0.4.0';
 const CORE_ASSETS = ${JSON.stringify(coreAssets, null, 2)};
 
 self.addEventListener('install', (event) => {

@@ -32,7 +32,7 @@
 
 舞者、编舞师、歌手、吉他手与鼓手每天都要反复扒 8 拍动作、镜像翻转视频、单独听鼓组或消掉人声、把速度从 `0.70×` 慢慢练回 `1.00×`。市面上主流工具要么年费 **$48–$300**、免费版每月限 5 首，要么必须把未公开的排练视频上传到云端服务器。
 
-**LoopDeck** 将全部音视频处理搬进**本地浏览器内存**（Web Audio API + 60fps 高分 Canvas），打开网页即可拖入本地视频/音频零等待开练（点击顶栏「100% 本地运行 · 零云端上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，舞台右下角内置 iPhone `.mov` / B站 / YouTube 本地文件格式与 Demucs 拆四轨预处理指南），同时附带零运行时依赖的命令行工具 `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck`，支持调用本机 FFmpeg / Demucs 离线拆四轨并打包练习工程。
+**LoopDeck** 将全部音视频处理搬进**本地浏览器内存**（Web Audio API + 60fps 高分 Canvas），打开网页即可拖入本地视频/音频零等待开练（点击顶栏「100% 本地运行 · 零云端上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，舞台右下角内置 iPhone `.mov` / B站 / YouTube 本地文件格式与 Demucs 拆四轨预处理指南），同时附带零运行时依赖的命令行工具 `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`，支持调用本机 FFmpeg / Demucs 离线拆四轨并打包练习工程。
 
 | 核心能力 | LoopDeck（MIT 开源免费） | Moises.ai（$48–$300/年） | 传统镜像扒舞 App |
 | :--- | :---: | :---: | :---: |
@@ -43,7 +43,7 @@
 | **变速不变调 + 升降半音 + 自动提速阶梯** | 内置（`0.25×–1.50×`） | 付费版 | 仅基础变速 |
 | **导出含分轨混音与当前倍速的 A-B 循环 WAV** | 内置 OLA 变速不变调 `.wav` 渲染 | 付费版 | 无 |
 | **练习时长日志 & 分段最高速度掌握追踪** | 内置 `localStorage` 持久化 + CSV 导出 | 无 | 无 |
-| **4 拍预备倒数起拍 + 点测 BPM** | 内置（`C` / `T`） | 付费版 | 较少支持 |
+| **纯本地自动测速 BPM + 全屏舞镜视觉倒数（`4·3·2·1`）** | 能量瞬态自相关测速 + `½×`/`2×` 倍频矫正 + 3 米可视倒数（`C` / `T`） | 付费版 | 较少支持 |
 | **完整 简体中文 / English + 曜石黑 / 暖白瓷** | 内置一键切换 | 部分支持 | 部分支持 |
 
 ---
@@ -68,7 +68,7 @@
 ### 4. 高分波形、彩色段落书签、4 拍倒数与多格式导出
 - 高分 Canvas 实时绘制音频峰值波形、BPM 小节网格与可拖拽的 **`A` / `B` 循环滑块**。
 - 支持 **彩色段落书签**（前奏 / 主歌 / 预副歌 / 副歌 / 舞段 / 桥段），点击段落一键循环并自动按曲目缓存在本地 `localStorage`。
-- **4 拍预备倒数节拍器（`C` / `K` / `T`）**：重拍木鱼声 + 画面大号 `4-3-2-1` 倒数，让你起拍前有充足时间站好位。
+- **纯本地自动测速 BPM & 全舞台大字视觉倒数（`4 · 3 · 2 · 1`）**：载入音视频或四轨分轨时自动在浏览器内存中计算能量起始通量 + 谐波自相关估算 BPM（`60..190 BPM`），带置信度徽章、一键「自动测速」与 `½×` / `2×` 倍频矫正，实时同步节拍器与波形小节网格。开启 4 拍倒数（`C`）后，舞镜正中叠加 3 米外依然清晰可读的超大号高对比 `4 · 3 · 2 · 1` 倒数数字、律动脉冲扩散环与 4 格拍子进度条，严格对齐 Web Audio 木鱼拍点并在第 1 拍无缝消失。
 - **导出 A-B 区间分轨变速循环 WAV**：按当前选中的 A-B 区间、四轨推子混音比例以及当前倍速与锁定原调设置（Hann OLA 时间拉伸），直接在本地渲染导出可下载的 16-bit PCM `.wav` 伴奏。
 - **练习时长日志 & 速度掌握追踪**：本地 `localStorage` 自动记录累计练习时长、完成循环遍数及每个段落攻克的最高倍速，并支持导出 CSV。
 - **可安装离线桌面版（PWA）**：内置 Cache-First Service Worker（`sw.js`），点击顶栏「安装离线桌面版」即可断网独立运行。
@@ -84,24 +84,24 @@
 
 ```bash
 # 1. 在本机启动离线版 LoopDeck 工作台
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck serve --port 4173
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck serve --port 4173
 
 # 2. 调用本机 FFmpeg + Demucs 将任意本地视频/歌曲离线拆分为四轨 WAV + 练习存档
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs
 # 仅预览执行命令而不实际运行：
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./dance.mp4 --dry-run
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./dance.mp4 --dry-run
 
 # 3. 将内置四轨演示曲导出为真实 WAV 分轨包到本地目录
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck demo --out ./demo-stems --track urban-120
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck demo --out ./demo-stems --track urban-120
 
 # 4. 初始化、导出提词单并打包便携离线练习包（附 SHA-256 校验清单）
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session init ./dance.mp4 --bpm 120 --out session.json
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session init ./dance.mp4 --bpm 120 --out session.json
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
 
 # 5. 检测本机 Node / FFmpeg / Demucs 环境
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck doctor
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck doctor
 ```
 
 ---

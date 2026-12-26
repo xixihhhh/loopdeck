@@ -94,9 +94,18 @@ export interface Translations {
   // Metronome
   metronomeTitle: string;
   tapTempo: string;
+  autoBpmBtn: string;
+  bpmConfLabel: string;
+  bpmHalfTip: string;
+  bpmDoubleTip: string;
   clickTrack: string;
   countIn4: string;
   clickVol: string;
+  countInOverlayKicker: string;
+  countInOverlayGo: string;
+  toastBpmDetected: string;
+  toastBpmUnavailable: string;
+  toastBpmOctave: string;
 
   // Timeline & Sections
   waveformTitle: string;
@@ -283,9 +292,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
 
     metronomeTitle: 'Metronome & 4-Beat Count-In',
     tapTempo: 'Tap',
+    autoBpmBtn: 'Auto BPM',
+    bpmConfLabel: 'CONF',
+    bpmHalfTip: 'Half-time octave (½× BPM)',
+    bpmDoubleTip: 'Double-time octave (2× BPM)',
     clickTrack: 'Click',
     countIn4: '4-Beat Count-In',
     clickVol: 'Click Vol',
+    countInOverlayKicker: 'COUNT-IN · GET IN POSITION',
+    countInOverlayGo: 'DROP ON BEAT 1',
+    toastBpmDetected: 'Auto BPM detected:',
+    toastBpmUnavailable: 'Load audio/video or demo track to auto-detect BPM',
+    toastBpmOctave: 'Octave tempo adjusted to',
 
     waveformTitle: 'Waveform, Sections & A-B Loop',
     addSection: '+ Section',
@@ -490,9 +508,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
 
     metronomeTitle: '节拍器 & 4 拍预备倒数',
     tapTempo: '点测 BPM',
+    autoBpmBtn: '自动测速',
+    bpmConfLabel: '置信度',
+    bpmHalfTip: '半速倍频矫正 (½× BPM)',
+    bpmDoubleTip: '双倍速倍频矫正 (2× BPM)',
     clickTrack: '节拍音',
     countIn4: '4 拍倒数起拍',
     clickVol: '节拍音量',
+    countInOverlayKicker: '4 拍预备倒数 · 准备起舞',
+    countInOverlayGo: '第 1 拍准时起跳',
+    toastBpmDetected: '自动测速完成：',
+    toastBpmUnavailable: '请先载入音频/视频或演示曲以自动测速',
+    toastBpmOctave: '已倍频矫正 BPM 至',
 
     waveformTitle: '高分波形 · 段落标记 · A-B 循环',
     addSection: '+ 标记段落',

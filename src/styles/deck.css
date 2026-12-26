@@ -2246,3 +2246,259 @@ select {
     color: var(--orange);
   }
 }
+
+/* ==========================================================================
+   v0.4.0 Additions: Auto BPM Detector Row & Full-Stage Visual Count-In Overlay
+   ========================================================================== */
+
+.auto-bpm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  flex-wrap: wrap;
+}
+
+.auto-bpm-left,
+.auto-bpm-octave {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bpm-conf-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--well);
+  color: var(--ink-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.bpm-conf-badge.conf-high {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+.bpm-conf-badge.conf-mid {
+  border-color: rgba(249, 115, 22, 0.45);
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+
+/* Full-Stage Visual Count-In Overlay (4 · 3 · 2 · 1) — legible from 3m away */
+.stage-countin-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 44%, rgba(9, 9, 11, 0.72), rgba(9, 9, 11, 0.88));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+[data-theme='alabaster'] .stage-countin-overlay {
+  background: radial-gradient(circle at 50% 44%, rgba(247, 246, 242, 0.78), rgba(235, 232, 224, 0.92));
+}
+
+.stage-countin-overlay.is-active {
+  display: flex;
+}
+
+.countin-stage-core {
+  position: relative;
+  width: clamp(148px, 26vh, 232px);
+  height: clamp(148px, 26vh, 232px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.countin-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid var(--orange);
+  box-shadow: 0 0 28px rgba(249, 115, 22, 0.45);
+  will-change: transform, opacity;
+}
+
+.countin-pulse-ring-outer {
+  border-width: 2px;
+  border-style: dashed;
+}
+
+.stage-countin-overlay.is-final-beat .countin-pulse-ring {
+  border-color: var(--vermilion);
+  box-shadow: 0 0 36px rgba(239, 68, 68, 0.55);
+}
+
+.countin-numeral-plate {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(14, 14, 18, 0.94);
+  border: 4px solid var(--orange);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.55),
+    inset 0 0 24px rgba(249, 115, 22, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+[data-theme='alabaster'] .countin-numeral-plate {
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow:
+    0 18px 48px rgba(20, 20, 22, 0.22),
+    inset 0 0 24px rgba(249, 115, 22, 0.12);
+}
+
+.stage-countin-overlay.is-final-beat .countin-numeral-plate {
+  border-color: var(--vermilion);
+  box-shadow:
+    0 18px 54px rgba(239, 68, 68, 0.42),
+    inset 0 0 28px rgba(239, 68, 68, 0.2);
+}
+
+.countin-numeral {
+  font-size: clamp(88px, 16vh, 148px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow: 0 0 26px rgba(249, 115, 22, 0.65);
+}
+
+[data-theme='alabaster'] .countin-numeral {
+  color: #141416;
+  text-shadow: 0 0 18px rgba(249, 115, 22, 0.28);
+}
+
+.stage-countin-overlay.is-final-beat .countin-numeral {
+  color: var(--vermilion);
+  text-shadow: 0 0 32px rgba(239, 68, 68, 0.65);
+}
+
+.countin-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(340px, 84%);
+}
+
+.countin-beat-bars {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.countin-beat-seg {
+  position: relative;
+  height: 24px;
+  border-radius: 5px;
+  background: rgba(39, 39, 45, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme='alabaster'] .countin-beat-seg {
+  background: rgba(212, 208, 199, 0.85);
+  border-color: rgba(20, 20, 22, 0.16);
+}
+
+.countin-beat-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--orange);
+  transition: width 0.04s linear;
+}
+
+.countin-beat-seg.is-last .countin-beat-fill {
+  background: var(--vermilion);
+}
+
+.countin-beat-seg.is-current {
+  border-color: var(--orange);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
+}
+
+.countin-beat-seg.is-current.is-last {
+  border-color: var(--vermilion);
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+}
+
+.countin-beat-lbl {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f4f4f5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.countin-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f4f4f5;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(17, 17, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
+}
+
+[data-theme='alabaster'] .countin-kicker {
+  color: #141416;
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(20, 20, 22, 0.14);
+}
+
+@media (max-width: 900px) {
+  .auto-bpm-row .hw-btn {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .bpm-conf-badge {
+    height: 34px;
+    padding: 0 9px;
+  }
+
+  .countin-stage-core {
+    width: 132px;
+    height: 132px;
+  }
+
+  .countin-numeral {
+    font-size: 78px;
+  }
+}

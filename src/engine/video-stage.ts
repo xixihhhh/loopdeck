@@ -17,6 +17,8 @@ export interface VideoStageRenderOptions {
   isPlaying: boolean;
   activeSection: SectionBookmark | null;
   countInBeat: number | null;
+  countInProgress?: number;
+  countInTotal?: number;
   theme: ThemeMode;
   locale: Locale;
   meterLevel: number;
@@ -73,9 +75,18 @@ export function renderVideoStageFrame(
   // Un-mirrored hardware telemetry corners
   drawStageHud(ctx, width, height, opts, safeTransform, isDark);
 
-  // Big crisp 4-3-2-1 Pre-Roll Count-In Overlay
+  // Big crisp 4-3-2-1 Pre-Roll Count-In Overlay (for standalone canvas rendering / snapshots)
   if (opts.countInBeat !== null && opts.countInBeat > 0) {
-    drawCountInOverlay(ctx, width, height, opts.countInBeat, opts.locale, isDark);
+    drawCountInOverlay(
+      ctx,
+      width,
+      height,
+      opts.countInBeat,
+      opts.countInProgress ?? 0,
+      opts.countInTotal ?? 4,
+      opts.locale,
+      isDark
+    );
   }
 
   ctx.restore();
@@ -506,34 +517,87 @@ function drawCountInOverlay(
   w: number,
   h: number,
   countdownNumber: number,
+  beatProgress: number,
+  totalBeats: number,
   locale: Locale,
   isDark: boolean
 ): void {
+  const progress = Math.max(0, Math.min(1, beatProgress));
+  const isFinalBeat = countdownNumber === 1;
+  const accent = isFinalBeat ? '#EF4444' : '#F97316';
+  const minDim = Math.min(w, h);
+  const cx = w / 2;
+  const cy = h / 2 - 14;
+  const baseRadius = Math.max(66, Math.min(118, minDim * 0.28));
+
   ctx.save();
-  ctx.fillStyle = isDark ? 'rgba(9, 9, 11, 0.68)' : 'rgba(247, 246, 242, 0.72)';
+  ctx.fillStyle = isDark ? 'rgba(9, 9, 11, 0.78)' : 'rgba(247, 246, 242, 0.84)';
   ctx.fillRect(0, 0, w, h);
 
-  const radius = 58;
-  ctx.fillStyle = isDark ? '#111114' : '#FFFFFF';
-  ctx.strokeStyle = countdownNumber === 4 ? '#EF4444' : '#F97316';
-  ctx.lineWidth = 3;
+  // Expanding beat pulse ring
+  const pulseRadius = baseRadius + progress * baseRadius * 0.65;
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = Math.max(0, (1 - progress) * 0.82);
+  ctx.lineWidth = Math.max(2, 5 * (1 - progress));
   ctx.beginPath();
-  ctx.arc(w / 2, h / 2 - 8, radius, 0, Math.PI * 2);
+  ctx.arc(cx, cy, pulseRadius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // High-contrast core badge ring
+  ctx.fillStyle = isDark ? 'rgba(17, 17, 20, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = countdownNumber === 4 ? '#EF4444' : '#F97316';
-  ctx.font = '700 54px "JetBrains Mono", ui-monospace, monospace';
+  // Huge 3m-readable typographic countdown numeral
+  const fontSize = Math.round(baseRadius * 1.18);
+  const scalePop = 1 + (1 - progress) * 0.08;
+  ctx.save();
+  ctx.translate(cx, cy + 4);
+  ctx.scale(scalePop, scalePop);
+  ctx.fillStyle = accent;
+  ctx.font = `800 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(countdownNumber), w / 2, h / 2 - 6);
+  ctx.fillText(String(countdownNumber), 0, 0);
+  ctx.restore();
+
+  // 4-segment beat bar indicator
+  const safeTotal = Math.max(1, Math.min(8, totalBeats));
+  const stepIndex = safeTotal - countdownNumber;
+  const barTotalW = Math.min(w * 0.62, 280);
+  const gap = 8;
+  const segW = (barTotalW - gap * (safeTotal - 1)) / safeTotal;
+  const barY = cy + baseRadius + 24;
+  const barStartX = cx - barTotalW / 2;
+
+  for (let i = 0; i < safeTotal; i += 1) {
+    const sx = barStartX + i * (segW + gap);
+    const active = i === stepIndex;
+    const passed = i < stepIndex;
+    ctx.fillStyle = isDark ? '#27272D' : '#D4D0C7';
+    roundRect(ctx, sx, barY, segW, 8, 4);
+    ctx.fill();
+
+    if (passed || active) {
+      ctx.fillStyle = i === safeTotal - 1 ? '#EF4444' : '#F97316';
+      const fillW = passed ? segW : Math.max(6, segW * Math.max(0.18, progress));
+      roundRect(ctx, sx, barY, fillW, 8, 4);
+      ctx.fill();
+    }
+  }
 
   ctx.fillStyle = isDark ? '#F4F4F5' : '#141416';
-  ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 13px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
   ctx.fillText(
-    locale === 'zh' ? '4 拍预备倒数 · 准备起舞' : '4-BEAT PRE-ROLL · GET IN POSITION',
-    w / 2,
-    h / 2 + 72
+    locale === 'zh' ? '4 拍预备倒数 · 准备起舞' : '4-BEAT COUNT-IN · GET READY',
+    cx,
+    barY + 28
   );
   ctx.restore();
 }

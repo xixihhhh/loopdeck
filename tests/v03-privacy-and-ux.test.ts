@@ -43,7 +43,7 @@ describe('LoopDeck v0.3.0 language detection, zero-upload audit & format prep UX
 
   it('ships runnable GitHub Release tarball URL in dropzone Demucs prep command and complete bilingual copy', () => {
     expect(LOOPDECK_STEMS_NPX_CMD).toContain(
-      'https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz',
+      'https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz',
     );
     expect(LOOPDECK_STEMS_NPX_CMD).toContain('loopdeck stems');
 

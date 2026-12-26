@@ -109,6 +109,11 @@ import {
   type PrivacyAuditSummary,
 } from './engine/privacy-audit.js';
 import {
+  computeCountInVisualState,
+  detectBpmFromPcm,
+  type BpmDetectionResult,
+} from './engine/bpm-detector.js';
+import {
   canvasXToTime,
   getWaveformViewWindow,
   renderWaveformCanvas,
@@ -178,7 +183,10 @@ interface AppState {
   waveformZoom: number;
   waveformScrollSec: number;
   waveformPeaks: Float32Array;
+  bpmDetection: BpmDetectionResult | null;
   countInBeat: number | null;
+  countInProgress: number;
+  countInTotal: number;
   hoverWaveTime: number | null;
   draggingWaveHandle: 'A' | 'B' | 'scrub' | null;
   exportMenuOpen: boolean;
@@ -253,6 +261,13 @@ class LoopDeckApp {
   private rafId = 0;
   private lastRafMs = 0;
   private countInTimers: number[] = [];
+  private countInClock: {
+    startPerfMs: number;
+    ctxStartTime: number | null;
+    beatDurationMs: number;
+    totalBeats: number;
+    targetOffsetSec: number;
+  } | null = null;
   private toastTimer = 0;
   private mediaDragDepth = 0;
   private isDraggingStage = false;
@@ -353,7 +368,10 @@ class LoopDeckApp {
       waveformZoom: 1,
       waveformScrollSec: 0,
       waveformPeaks: extractWaveformPeaks(initialDemo.mixMono, 420),
+      bpmDetection: detectBpmFromPcm(initialDemo.mixMono, initialDemo.sampleRate),
       countInBeat: null,
+      countInProgress: 0,
+      countInTotal: 4,
       hoverWaveTime: null,
       draggingWaveHandle: null,
       exportMenuOpen: false,
@@ -759,11 +777,15 @@ class LoopDeckApp {
       window.clearTimeout(id);
     }
     this.countInTimers = [];
+    this.countInClock = null;
+    this.audio.cancelCountInClicks();
     this.state.countInBeat = null;
+    this.state.countInProgress = 0;
+    this.syncCountInOverlayDom();
   }
 
   private togglePlayPause(): void {
-    if (this.state.countInBeat !== null) {
+    if (this.state.countInBeat !== null || this.countInClock !== null) {
       this.clearCountIn();
       this.syncUi();
       return;
@@ -799,22 +821,36 @@ class LoopDeckApp {
       this.state.metronome.countInBeats
     );
 
-    this.audio.ensureContext();
+    const { ctxStartTime, leadInSec } = this.audio.scheduleCountInClicks(
+      cues,
+      this.state.metronome.volume
+    );
     this.state.currentTimeSec = targetOffsetSec;
 
-    for (const cue of cues) {
-      const tid = window.setTimeout(() => {
-        this.state.countInBeat = cue.countdownLabel;
-        this.audio.triggerMetronomeClick(cue.accent, this.state.metronome.volume);
-        this.syncUi();
-      }, Math.round(cue.offsetSec * 1000));
-      this.countInTimers.push(tid);
-    }
+    const beatDurationMs = (60 / effBpm) * 1000;
+    const totalBeats = cues.length;
+    this.countInClock = {
+      startPerfMs: performance.now() + leadInSec * 1000,
+      ctxStartTime,
+      beatDurationMs,
+      totalBeats,
+      targetOffsetSec,
+    };
 
+    this.state.countInBeat = totalBeats;
+    this.state.countInProgress = 0;
+    this.state.countInTotal = totalBeats;
+    this.syncCountInOverlayDom();
+    this.syncUi();
+
+    // Safety fallback timer in case background tab throttles requestAnimationFrame
     const launchId = window.setTimeout(() => {
-      this.state.countInBeat = null;
-      this.beginActualPlayback(targetOffsetSec);
-    }, Math.round(totalDurationSec * 1000));
+      if (this.countInClock) {
+        const offset = this.countInClock.targetOffsetSec;
+        this.clearCountIn();
+        this.beginActualPlayback(offset);
+      }
+    }, Math.round((totalDurationSec + leadInSec) * 1000) + 18);
     this.countInTimers.push(launchId);
   }
 
@@ -1061,6 +1097,8 @@ class LoopDeckApp {
       };
       this.state.sections = [...meta.sections[this.state.locale]];
       this.state.waveformPeaks = extractWaveformPeaks(demo.mixMono, 420);
+      this.state.bpmDetection = detectBpmFromPcm(demo.mixMono, demo.sampleRate);
+      this.state.metronome.offsetSec = this.state.bpmDetection.firstBeatSec;
       this.state.mixer.mode = 'stems';
       this.audio.setMode('stems');
       for (const id of STEM_IDS) {
@@ -1093,8 +1131,9 @@ class LoopDeckApp {
         createSectionBookmark({ label: 'Section A', kind: 'verse', startSec: dur * 0.25, endSec: dur * 0.6 }, dur),
         createSectionBookmark({ label: 'Chorus / Break', kind: 'dance-break', startSec: dur * 0.6, endSec: dur }, dur),
       ];
-      // Decode real audio waveform peaks in browser RAM
-      void this.decodeWaveformFromUrl(item.objectUrl);
+      // Decode real audio waveform peaks & auto-detect BPM in browser RAM
+      const hasSavedSession = Boolean(loadSessionFromStorage(item.id));
+      void this.decodeWaveformFromUrl(item.objectUrl, item.id, !hasSavedSession);
     }
 
     const saved = loadSessionFromStorage(item.id);
@@ -1107,7 +1146,11 @@ class LoopDeckApp {
     this.syncUi();
   }
 
-  private async decodeWaveformFromUrl(url: string): Promise<void> {
+  private async decodeWaveformFromUrl(
+    url: string,
+    trackId: string,
+    applyDetectedBpm = true
+  ): Promise<void> {
     try {
       const resp = await fetch(url);
       const ab = await resp.arrayBuffer();
@@ -1115,12 +1158,29 @@ class LoopDeckApp {
       const decoded = await ctx.decodeAudioData(ab.slice(0));
       const ch0 = decoded.getChannelData(0);
       const ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : ch0;
+      const leftCopy = new Float32Array(ch0);
+      const rightCopy = new Float32Array(ch1);
       this.activeMediaStereoPcm = {
-        left: new Float32Array(ch0),
-        right: new Float32Array(ch1),
+        left: leftCopy,
+        right: rightCopy,
         sampleRate: decoded.sampleRate,
       };
-      this.state.waveformPeaks = extractWaveformPeaks(ch0, 480);
+      this.state.waveformPeaks = extractWaveformPeaks(leftCopy, 480);
+      if (this.state.activeTrackId === trackId) {
+        const detected = detectBpmFromPcm(leftCopy, decoded.sampleRate);
+        this.state.bpmDetection = detected;
+        if (applyDetectedBpm && detected.confidence >= 0.2) {
+          this.state.metronome.bpm = clampBpm(detected.bpm);
+          this.state.metronome.offsetSec = detected.firstBeatSec;
+          const qItem = this.state.queue.find((q) => q.id === trackId);
+          if (qItem) qItem.bpm = Math.round(detected.bpm);
+          this.scheduleAutoSave();
+          this.showToast(
+            `${this.t.toastBpmDetected} ${detected.bpm.toFixed(1)} BPM (${Math.round(detected.confidence * 100)}%)`
+          );
+        }
+        this.syncUi();
+      }
     } catch {
       // Synthesize smooth fallback envelope if container audio codec cannot decode directly
       const fallback = new Float32Array(420);
@@ -1237,6 +1297,12 @@ class LoopDeckApp {
       this.activeSampleRate = sampleRate;
       const mix = mixStemsToStereo(complete, { vocals: 1, drums: 1, bass: 1, instruments: 1 });
       this.state.waveformPeaks = extractWaveformPeaks(mix.left, 480);
+      const detected = detectBpmFromPcm(mix.left, sampleRate);
+      this.state.bpmDetection = detected;
+      if (detected.confidence >= 0.2) {
+        this.state.metronome.bpm = clampBpm(detected.bpm);
+        this.state.metronome.offsetSec = detected.firstBeatSec;
+      }
       this.state.durationSec = maxDur;
       this.state.currentTimeSec = 0;
       this.state.mixer.mode = 'stems';
@@ -1366,6 +1432,54 @@ class LoopDeckApp {
       this.scheduleAutoSave();
       this.syncUi();
     }
+  }
+
+  private getActiveMonoPcmForBpm(): { pcm: Float32Array; sampleRate: number } | null {
+    if (this.activeStemsPcm) {
+      const mix = mixStemsToStereo(this.activeStemsPcm, {
+        vocals: 0.85,
+        drums: 1.2,
+        bass: 1.0,
+        instruments: 0.85,
+      });
+      return { pcm: mix.left, sampleRate: this.activeSampleRate };
+    }
+    if (this.activeMediaStereoPcm) {
+      return {
+        pcm: this.activeMediaStereoPcm.left,
+        sampleRate: this.activeMediaStereoPcm.sampleRate,
+      };
+    }
+    return null;
+  }
+
+  private handleAutoDetectBpm(): void {
+    const source = this.getActiveMonoPcmForBpm();
+    if (!source) {
+      this.showToast(this.t.toastBpmUnavailable);
+      return;
+    }
+    const detected = detectBpmFromPcm(source.pcm, source.sampleRate);
+    this.state.bpmDetection = detected;
+    this.state.metronome.bpm = clampBpm(detected.bpm);
+    this.state.metronome.offsetSec = detected.firstBeatSec;
+    const track = this.getActiveTrack();
+    track.bpm = Math.round(detected.bpm);
+    this.scheduleAutoSave();
+    this.syncUi();
+    this.showToast(
+      `${this.t.toastBpmDetected} ${detected.bpm.toFixed(1)} BPM (${Math.round(detected.confidence * 100)}%)`
+    );
+  }
+
+  private handleOctaveBpm(multiplier: 0.5 | 2): void {
+    const nextBpm = clampBpm(this.state.metronome.bpm * multiplier);
+    this.state.metronome.bpm = nextBpm;
+    const track = this.getActiveTrack();
+    track.bpm = Math.round(nextBpm);
+    this.scheduleAutoSave();
+    this.syncUi();
+    this.showToast(`${this.t.toastBpmOctave} ${nextBpm.toFixed(1)} BPM`);
   }
 
   // --- Exports & Section Modal ---
@@ -1735,6 +1849,24 @@ class LoopDeckApp {
                   </div>
                 </div>
               </div>
+              <div id="stage-countin-overlay" class="stage-countin-overlay" aria-live="assertive" aria-hidden="true">
+                <div class="countin-stage-core">
+                  <div class="countin-pulse-ring" id="countin-pulse-ring"></div>
+                  <div class="countin-pulse-ring countin-pulse-ring-outer" id="countin-pulse-ring-outer"></div>
+                  <div class="countin-numeral-plate" id="countin-numeral-plate">
+                    <span class="countin-numeral mono" id="countin-numeral">4</span>
+                  </div>
+                </div>
+                <div class="countin-bar-wrap">
+                  <div class="countin-beat-bars" id="countin-beat-bars">
+                    <div class="countin-beat-seg" data-ci-seg="0"><span class="countin-beat-fill"></span><span class="countin-beat-lbl mono">4</span></div>
+                    <div class="countin-beat-seg" data-ci-seg="1"><span class="countin-beat-fill"></span><span class="countin-beat-lbl mono">3</span></div>
+                    <div class="countin-beat-seg" data-ci-seg="2"><span class="countin-beat-fill"></span><span class="countin-beat-lbl mono">2</span></div>
+                    <div class="countin-beat-seg" data-ci-seg="3"><span class="countin-beat-fill"></span><span class="countin-beat-lbl mono">1</span></div>
+                  </div>
+                  <div class="countin-kicker mono" id="countin-kicker">${t.countInOverlayKicker}</div>
+                </div>
+              </div>
             </div>
 
             <div class="transport-bar">
@@ -1927,6 +2059,18 @@ class LoopDeckApp {
                 <div style="display:flex;gap:5px;align-items:center">
                   <button id="btn-click-toggle" class="hw-btn hw-btn-xs" type="button">${t.clickTrack} <span class="kbd-hint">K</span></button>
                   <button id="btn-countin-toggle" class="hw-btn hw-btn-xs" type="button">${t.countIn4} <span class="kbd-hint">C</span></button>
+                </div>
+              </div>
+              <div class="auto-bpm-row">
+                <div class="auto-bpm-left">
+                  <button id="btn-auto-bpm" class="hw-btn hw-btn-xs hw-btn-orange" type="button">
+                    ${t.autoBpmBtn}
+                  </button>
+                  <span id="badge-bpm-conf" class="bpm-conf-badge mono">AUTO · --%</span>
+                </div>
+                <div class="auto-bpm-octave">
+                  <button id="btn-bpm-half" class="hw-btn hw-btn-xs mono" type="button" title="${t.bpmHalfTip}">½×</button>
+                  <button id="btn-bpm-double" class="hw-btn hw-btn-xs mono" type="button" title="${t.bpmDoubleTip}">2×</button>
                 </div>
               </div>
             </section>
@@ -2577,6 +2721,9 @@ class LoopDeckApp {
       this.syncUi();
     });
     document.getElementById('btn-tap')?.addEventListener('click', () => this.handleTapTempo());
+    document.getElementById('btn-auto-bpm')?.addEventListener('click', () => this.handleAutoDetectBpm());
+    document.getElementById('btn-bpm-half')?.addEventListener('click', () => this.handleOctaveBpm(0.5));
+    document.getElementById('btn-bpm-double')?.addEventListener('click', () => this.handleOctaveBpm(2));
     document.getElementById('btn-click-toggle')?.addEventListener('click', () => {
       this.state.metronome.clickEnabled = !this.state.metronome.clickEnabled;
       this.syncUi();
@@ -2897,12 +3044,35 @@ class LoopDeckApp {
     // Metronome
     const bpmEl = document.getElementById('val-bpm');
     if (bpmEl) bpmEl.textContent = `${this.state.metronome.bpm.toFixed(1)} BPM`;
+    const confEl = document.getElementById('badge-bpm-conf');
+    if (confEl) {
+      const det = this.state.bpmDetection;
+      if (det && det.confidence > 0) {
+        const pct = Math.round(det.confidence * 100);
+        confEl.textContent = `${t.bpmConfLabel} ${pct}%`;
+        confEl.classList.toggle('conf-high', det.confidence >= 0.7);
+        confEl.classList.toggle('conf-mid', det.confidence >= 0.4 && det.confidence < 0.7);
+        confEl.title = `${det.bpm.toFixed(1)} BPM · ½× ${det.halfTimeBpm.toFixed(1)} · 2× ${det.doubleTimeBpm.toFixed(1)} · offset ${det.firstBeatSec.toFixed(3)}s`;
+      } else {
+        confEl.textContent = `${t.bpmConfLabel} --`;
+        confEl.classList.remove('conf-high', 'conf-mid');
+      }
+    }
+    const halfBtn = document.getElementById('btn-bpm-half') as HTMLButtonElement | null;
+    if (halfBtn) {
+      halfBtn.title = `${t.bpmHalfTip} → ${clampBpm(this.state.metronome.bpm * 0.5).toFixed(1)} BPM`;
+    }
+    const dblBtn = document.getElementById('btn-bpm-double') as HTMLButtonElement | null;
+    if (dblBtn) {
+      dblBtn.title = `${t.bpmDoubleTip} → ${clampBpm(this.state.metronome.bpm * 2).toFixed(1)} BPM`;
+    }
     document
       .getElementById('btn-click-toggle')
       ?.classList.toggle('hw-btn-active', this.state.metronome.clickEnabled);
     document
       .getElementById('btn-countin-toggle')
       ?.classList.toggle('hw-btn-active', this.state.metronome.countInEnabled);
+    this.syncCountInOverlayDom();
 
     // Waveform zoom active button
     document.querySelectorAll<HTMLButtonElement>('[data-wzoom]').forEach((btn) => {
@@ -2913,6 +3083,77 @@ class LoopDeckApp {
     this.renderSectionCards();
     this.syncLiveReadouts();
     this.syncPrivacyAuditDom();
+  }
+
+  private syncCountInOverlayDom(): void {
+    const overlay = document.getElementById('stage-countin-overlay');
+    if (!overlay) return;
+
+    const beatNum = this.state.countInBeat;
+    const active = beatNum !== null && beatNum > 0;
+    overlay.classList.toggle('is-active', active);
+    overlay.setAttribute('aria-hidden', active ? 'false' : 'true');
+    if (!active) {
+      overlay.removeAttribute('data-countin-beat');
+      return;
+    }
+
+    const total = Math.max(1, this.state.countInTotal || 4);
+    const progress = Math.max(0, Math.min(1, this.state.countInProgress));
+    const isFinalBeat = beatNum === 1;
+    overlay.setAttribute('data-countin-beat', String(beatNum));
+    overlay.classList.toggle('is-final-beat', isFinalBeat);
+
+    const numEl = document.getElementById('countin-numeral');
+    if (numEl && numEl.textContent !== String(beatNum)) {
+      numEl.textContent = String(beatNum);
+    }
+
+    const plateEl = document.getElementById('countin-numeral-plate');
+    if (plateEl) {
+      const pop = 1 + (1 - progress) * 0.09;
+      plateEl.style.transform = `scale(${pop.toFixed(3)})`;
+    }
+
+    const ringEl = document.getElementById('countin-pulse-ring');
+    if (ringEl) {
+      const scale = 1 + progress * 0.72;
+      const alpha = Math.max(0, (1 - progress) * 0.9);
+      ringEl.style.transform = `scale(${scale.toFixed(3)})`;
+      ringEl.style.opacity = alpha.toFixed(3);
+    }
+
+    const outerRingEl = document.getElementById('countin-pulse-ring-outer');
+    if (outerRingEl) {
+      const scale2 = 1.08 + progress * 1.15;
+      const alpha2 = Math.max(0, (1 - progress) * 0.48);
+      outerRingEl.style.transform = `scale(${scale2.toFixed(3)})`;
+      outerRingEl.style.opacity = alpha2.toFixed(3);
+    }
+
+    const stepIdx = total - beatNum;
+    const segs = overlay.querySelectorAll<HTMLElement>('[data-ci-seg]');
+    segs.forEach((seg) => {
+      const idx = Number(seg.dataset.ciSeg);
+      const passed = idx < stepIdx;
+      const current = idx === stepIdx;
+      seg.classList.toggle('is-passed', passed);
+      seg.classList.toggle('is-current', current);
+      seg.classList.toggle('is-last', idx === total - 1);
+      const fill = seg.querySelector<HTMLElement>('.countin-beat-fill');
+      if (fill) {
+        const pct = passed ? 100 : current ? Math.round(Math.max(18, progress * 100)) : 0;
+        fill.style.width = `${pct}%`;
+      }
+    });
+
+    const kickerEl = document.getElementById('countin-kicker');
+    if (kickerEl) {
+      const effBpm = computeEffectiveBpm(this.state.metronome.bpm, this.state.speed);
+      kickerEl.textContent = isFinalBeat
+        ? `${this.t.countInOverlayGo} · ${effBpm.toFixed(0)} BPM`
+        : `${this.t.countInOverlayKicker} · ${effBpm.toFixed(0)} BPM`;
+    }
   }
 
   private syncPrivacyAuditDom(): void {
@@ -3188,6 +3429,29 @@ class LoopDeckApp {
       const dtSec = Math.min(0.25, Math.max(0, (nowMs - this.lastRafMs) / 1000));
       this.lastRafMs = nowMs;
 
+      // Frame-accurate audio-locked visual Count-In progression (4 -> 3 -> 2 -> 1 -> seamless beat 1)
+      if (this.countInClock) {
+        const clock = this.countInClock;
+        const audioNow = this.audio.getAudioContextTime();
+        let elapsedMs: number;
+        if (audioNow !== null && clock.ctxStartTime !== null && audioNow >= clock.ctxStartTime) {
+          elapsedMs = (audioNow - clock.ctxStartTime) * 1000;
+        } else {
+          elapsedMs = Math.max(0, performance.now() - clock.startPerfMs);
+        }
+        const ci = computeCountInVisualState(elapsedMs, clock.beatDurationMs, clock.totalBeats);
+        if (!ci.active) {
+          const offset = clock.targetOffsetSec;
+          this.clearCountIn();
+          this.beginActualPlayback(offset);
+        } else {
+          this.state.countInBeat = ci.countdownNumber;
+          this.state.countInProgress = ci.beatProgress;
+          this.state.countInTotal = ci.totalBeats;
+          this.syncCountInOverlayDom();
+        }
+      }
+
       // Update playhead & accumulate active practice time
       if (this.state.isPlaying) {
         this.practiceAccumSec += dtSec;
@@ -3325,7 +3589,7 @@ class LoopDeckApp {
             beatPos,
             isPlaying: this.state.isPlaying,
             activeSection: findSectionAtTime(this.state.sections, this.state.currentTimeSec),
-            countInBeat: this.state.countInBeat,
+            countInBeat: null,
             theme: this.state.theme,
             locale: this.state.locale,
             meterLevel,

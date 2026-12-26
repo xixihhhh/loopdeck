@@ -4,7 +4,7 @@ import {
   computeMidSideDspMatrix,
 } from './audio-mixer-math.js';
 import { clampSpeed, semitonesToCents } from './trainer.js';
-import { playWoodblockClick } from './metronome.js';
+import { playWoodblockClick, type PreRollCue } from './metronome.js';
 
 export * from './audio-mixer-math.js';
 
@@ -72,6 +72,7 @@ export class LoopDeckAudioEngine {
   private semitones = 0;
   private preservesPitch = true;
   private meterTmp = new Uint8Array(128);
+  private countInBus: GainNode | null = null;
 
   public ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -449,6 +450,56 @@ export class LoopDeckAudioEngine {
   public triggerMetronomeClick(accent: boolean, volume: number): void {
     const ctx = this.ensureContext();
     playWoodblockClick(ctx, ctx.currentTime, accent, volume);
+  }
+
+  /**
+   * Schedules a sample-accurate sequence of count-in woodblock clicks on the Web Audio clock
+   * routed through a cancelable gain bus so mid-count-in pause silences immediately.
+   */
+  public scheduleCountInClicks(
+    cues: readonly PreRollCue[],
+    volume: number
+  ): { ctxStartTime: number; leadInSec: number } {
+    const ctx = this.ensureContext();
+    this.cancelCountInClicks();
+
+    const bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(ctx.destination);
+    this.countInBus = bus;
+
+    const leadInSec = 0.025;
+    const ctxStartTime = ctx.currentTime + leadInSec;
+    const proxyCtx = {
+      get currentTime() {
+        return ctx.currentTime;
+      },
+      destination: bus,
+      createOscillator: () => ctx.createOscillator(),
+      createGain: () => ctx.createGain(),
+      createBiquadFilter: () => ctx.createBiquadFilter(),
+    };
+
+    for (const cue of cues) {
+      playWoodblockClick(proxyCtx, ctxStartTime + cue.offsetSec, cue.accent, volume);
+    }
+    return { ctxStartTime, leadInSec };
+  }
+
+  public cancelCountInClicks(): void {
+    if (this.countInBus && this.ctx) {
+      try {
+        this.countInBus.gain.setValueAtTime(0, this.ctx.currentTime);
+        this.countInBus.disconnect();
+      } catch {
+        // ignore already disconnected bus
+      }
+      this.countInBus = null;
+    }
+  }
+
+  public getAudioContextTime(): number | null {
+    return this.ctx ? this.ctx.currentTime : null;
   }
 
   private samplePeak(analyser?: AnalyserNode | null): number {
