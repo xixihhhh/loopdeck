@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a workflow improvement for dancers, singers, or musicians
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Practice workflow / use case
+      description: What are you practicing (choreography, guitar, vocals, drums) and what slows you down?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should this feature work in LoopDeck Web Studio or CLI?
+    validations:
+      required: true

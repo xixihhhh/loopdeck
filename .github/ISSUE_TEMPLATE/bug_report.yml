@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report a defect in the LoopDeck Web Studio, audio/video engine, or CLI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open LoopDeck (Web Studio or CLI command)
+        2. Load track / toggle control
+        3. Observe issue
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser & version, OS, Node.js version (if CLI)
+      placeholder: Chrome 134 / macOS 15 / Node 22
+    validations:
+      required: true

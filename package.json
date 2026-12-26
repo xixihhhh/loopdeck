@@ -1,0 +1,65 @@
+{
+  "name": "loopdeck",
+  "version": "0.1.0",
+  "description": "100% local-first offline dance mirror, real-time 4-fader stem/EQ mixer, pitch-preserving speed trainer, and A-B loop practice deck.",
+  "type": "module",
+  "license": "MIT",
+  "author": "xixihhhh",
+  "homepage": "https://xixihhhh.github.io/loopdeck/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xixihhhh/loopdeck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xixihhhh/loopdeck/issues"
+  },
+  "keywords": [
+    "dance-mirror",
+    "ab-loop",
+    "stem-mixer",
+    "audio-practice",
+    "tempo-trainer",
+    "pitch-shift",
+    "web-audio",
+    "local-first",
+    "offline",
+    "choreography",
+    "musician-tools",
+    "moises-alternative"
+  ],
+  "bin": {
+    "loopdeck": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/engine/index.d.ts",
+      "import": "./dist/engine/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build:web": "node scripts/clean-web-assets.mjs && vite build",
+    "build:cli": "tsc -p tsconfig.cli.json && node scripts/chmod-cli.mjs",
+    "build": "npm run build:web && npm run build:cli",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.cli.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

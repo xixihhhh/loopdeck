@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify typecheck, build & tests
+        run: |
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Package release artifacts
+        run: |
+          mkdir -p release-artifacts
+          npm pack --pack-destination release-artifacts
+          tar -czf release-artifacts/loopdeck-offline-web-studio-${{ github.ref_name }}.tar.gz -C docs .
+          node dist/cli.js demo --out release-artifacts/demo-stems-pack
+          tar -czf release-artifacts/loopdeck-demo-stems-${{ github.ref_name }}.tar.gz -C release-artifacts/demo-stems-pack .
+          rm -rf release-artifacts/demo-stems-pack
+          (cd release-artifacts && sha256sum * > SHA256SUMS.txt)
+          ls -la release-artifacts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          name: LoopDeck ${{ github.ref_name }}
+          files: release-artifacts/*

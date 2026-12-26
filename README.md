@@ -1,0 +1,140 @@
+<div align="center">
+
+<svg width="48" height="48" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <rect width="32" height="32" rx="6" fill="#09090B" stroke="#222226"/>
+  <path d="M6 10v12M26 10v12M6 10h3M6 22h3M26 10h-3M26 22h-3" stroke="#F4F4F5" stroke-width="2" stroke-linecap="square" fill="none"/>
+  <path d="M11 16h2v-4h2v8h2v-6h2v4h2" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+
+# LoopDeck · 扒练台
+
+**100% Local-First Offline Dance Mirror, Real-Time 4-Fader Stem/EQ Mixer, Pitch-Preserving Speed Trainer & A-B Loop Practice Deck.**
+
+Zero cloud upload · Unlimited local tracks · Free MIT alternative to Moises.ai ($48–$300/yr) & paid Dance Mirror apps.
+
+[Live Offline Web Studio](https://xixihhhh.github.io/loopdeck/) · [简体中文文档](./README.zh-CN.md) · [CLI Usage](#cli-usage) · [Keyboard Shortcuts](#keyboard-shortcuts)
+
+[![CI](https://github.com/xixihhhh/loopdeck/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/loopdeck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/xixihhhh/loopdeck?color=F97316)](https://github.com/xixihhhh/loopdeck/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](./LICENSE)
+[![Zero Upload](https://img.shields.io/badge/Privacy-100%25%20Local%20RAM-18181B.svg)](#local-first-privacy)
+
+</div>
+
+---
+
+![LoopDeck Studio Obsidian — Dance Mirror, 4-Fader Stem Mixer, Step-Up Tempo Trainer & High-DPI A-B Waveform](./docs/assets/studio-obsidian.png)
+
+## Why LoopDeck?
+
+Dancers, choreographers, singers, guitarists, and drummers spend hours looping tricky 8-counts, mirroring choreography, isolating drums or vocals, and ramping tempo from `70%` back up to `100%`. Existing tools either charge **$48–$300/year**, cap uploads at 5 songs/month, or upload private studio videos to remote servers.
+
+**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling.
+
+| Capability | LoopDeck (MIT) | Moises.ai ($48–$300/yr) | Paid Dance Mirror Apps |
+| :--- | :---: | :---: | :---: |
+| **100% Offline / Zero Cloud Upload** | Yes (Browser RAM + CLI) | Cloud upload required | Partial |
+| **Unlimited Local Video & Audio Files** | Unlimited | Free tier capped | Varies |
+| **60fps Dance Mirror + 3.0× Zoom & Pan Lock** | Built-in (`M`, `[` / `]`) | No video mirror | Video only (no stems) |
+| **Real-Time 4-Fader Stem & Mid-Side EQ Mixer** | 4-Stem Sync + Zero-Wait DSP | Cloud stems only | None |
+| **Auto Step-Up Tempo Ramp + Pitch Lock** | Built-in (`0.25×–1.50×`) | Paid tier | Basic speed only |
+| **4-Beat Count-In Pre-Roll & Tap Tempo** | Built-in (`C`, `T`) | Paid tier | Rare |
+| **Color-Coded Sections + WAV/JSON/MD/CSV Export** | Built-in | Proprietary lock-in | None |
+| **Bilingual EN / 简体中文 + Obsidian / Alabaster** | Built-in | Partial | Partial |
+
+---
+
+## Core Features
+
+### 1. 60fps Dance Mirror & Region Zoom/Pan Lock
+- **Horizontal Mirror Flip (`M`)** with unmistakable hardware orientation indicator (`L ⇄ R`).
+- **Smooth Zoom (`1.0×–3.0×`) + Drag-to-Pan + Pan Lock** to lock onto footwork, hand isolations, or a guitar fretboard.
+- **Alignment Overlays**: cycle between Center Axis, 3×3 Grid, Floor Target, and Off.
+- **Frame-by-Frame Stepping (`[` / `]`)** and **Pose Snapshot PNG** export.
+
+### 2. Dual-Mode Real-Time 4-Fader Practice Mixer
+- **Instant Zero-Wait DSP Mode** (for ANY dropped `MP4/WebM/MOV/MP3/WAV/M4A/FLAC`): real Web Audio API routing graph with **Mid-Side Center-Channel Vocal Suppressor (`L − R` phase cancellation)** and **4-Band Linkwitz-Riley / Biquad Crossover** (`Vocals`, `Drums`, `Bass`, `Instruments`).
+- **True Multi-Stem Sync Mode**: drop 4 separated WAV/MP3 stems (from local Demucs/UVR or `loopdeck stems`) or click any channel header to replace an individual stem — sample-accurately locked with per-channel vertical hardware faders, live peak meters, **Mute (`1–4`)**, **Solo**, and 5 instant mix presets (`Full Mix`, `Vocal Out`, `Drums+Bass`, `Acappella`, `Inst Focus`).
+
+### 3. Pitch-Preserving Speed Control, Key Transpose & Auto Step-Up Trainer
+- Precision speed slider (`0.25×`–`1.50×`) with instant presets (`0.5× · 0.7× · 0.85× · 1.0× · 1.25×`) and **`Pitch Lock` (`preservesPitch = true`)**.
+- **Key Transpose (`-6` to `+6` semitones)** for vocalists and instrumentalists.
+- **Auto Step-Up Tempo Trainer**: configure Start (`0.70×`) → Target (`1.00×`), Step (`+0.05×`), and Loops per step (`2`) — LoopDeck automatically climbs the speed ladder as you complete each A-B loop!
+
+### 4. Interactive High-DPI Waveform, Colored Sections & Multi-Format Exports
+- Real decoded audio peak waveform with beat-grid bar numbers and draggable **`A` / `B`** machined handles.
+- **Color-Coded Sections** (`Intro`, `Verse`, `Pre-Chorus`, `Chorus`, `Dance Break`, `Bridge`) saved automatically per track in `localStorage`.
+- **4-Beat Pre-Roll Count-In Metronome (`C` / `K` / `T`)** with synthesized studio woodblock clicks and live BPM tap-tempo detector.
+- **Multi-Format Local Exports**: render your custom A-B stem mixdown to **16-bit PCM `.wav`**, back up/restore **`.json`** sessions, or export **`.md`** practice cue sheets and **`.csv`** section tables.
+
+### 5. Instant 1-Click Built-in Procedural 4-Stem Demo
+Open the [Live Offline Web Studio](https://xixihhhh.github.io/loopdeck/) and press **Space** — LoopDeck synthesizes two real 4-stem musical grooves (`Urban 120` & `Pocket 96`) paired with a 60fps geometric choreography stage so you can test Mirror Flip, 4-fader stem solo/mute, 4-beat count-in, and step-up loops immediately with zero files required.
+
+![LoopDeck Warm Alabaster Light Mode in Simplified Chinese](./docs/assets/studio-alabaster-zh.png)
+
+---
+
+## CLI Usage
+
+LoopDeck also ships as a zero-runtime-dependency Node CLI (`Node >= 20`):
+
+```bash
+# 1. Start the offline Web Studio locally (no internet required)
+npx loopdeck serve --port 4173
+
+# 2. Separate any local video or song into 4 WAV stems using local FFmpeg + Demucs
+npx loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
+# Preview exact commands without running:
+npx loopdeck stems ./choreography.mp4 --dry-run
+
+# 3. Generate the built-in 4-stem WAV demo pack locally on disk
+npx loopdeck demo --out ./demo-stems --track urban-120
+
+# 4. Create, export, and bundle portable offline practice sessions (with SHA-256 manifest)
+npx loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
+npx loopdeck session export ./session.json --format md --out cuesheet.md
+npx loopdeck session export ./session.json --format csv --out sections.csv
+npx loopdeck session bundle ./session.json --out ./practice-pack
+
+# 5. Check local Node / FFmpeg / Demucs environment
+npx loopdeck doctor
+```
+
+---
+
+## Keyboard Shortcuts
+
+| Key | Action |
+| :--- | :--- |
+| `Space` | Play / Pause (runs 4-beat pre-roll count-in when enabled) |
+| `M` | Toggle Horizontal Dance Mirror Flip (`L ⇄ R`) |
+| `A` / `B` | Set Loop Point A / Point B at playhead |
+| `L` / `X` | Toggle A-B Loop / Clear A-B Loop |
+| `R` | Jump playhead back to Point A |
+| `[` / `]` | Step backward / forward by 1 video frame |
+| `←` / `→` | Seek `-2s` / `+2s` |
+| `1` `2` `3` `4` | Mute / Unmute `Vocals`, `Drums`, `Bass`, `Instruments` |
+| `T` | Tap Tempo BPM detector |
+| `K` / `C` | Toggle Metronome Click / 4-Beat Count-In |
+| `S` | Add Color-Coded Section bookmark |
+| `?` | Open Keyboard Shortcuts modal |
+
+---
+
+## Local-First Privacy
+
+LoopDeck contains **zero analytics, zero telemetry, and zero upload endpoints**. Every dropped video, audio track, stem file, and rendered WAV mixdown is processed strictly inside your local browser memory or your own local shell.
+
+## Development
+
+```bash
+npm install
+npm run dev        # Vite dev server
+npm run typecheck  # Strict TypeScript check (Web Studio + CLI)
+npm run build      # Builds static studio into docs/ and CLI into dist/cli.js
+npm test           # Runs 45+ Vitest unit & CLI integration tests
+```
+
+## License
+
+[MIT](./LICENSE) © 2026 xixihhhh
