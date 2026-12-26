@@ -99,6 +99,13 @@ import {
   type WebcamCompareState,
 } from './engine/webcam-compare.js';
 import {
+  detectInitialLocale,
+  formatAuditBytes,
+  LOOPDECK_STEMS_NPX_CMD,
+  startLivePrivacyAudit,
+  type PrivacyAuditSummary,
+} from './engine/privacy-audit.js';
+import {
   canvasXToTime,
   getWaveformViewWindow,
   renderWaveformCanvas,
@@ -142,6 +149,10 @@ interface AppState {
   pwaGuideOpen: boolean;
   pwaInstalled: boolean;
   pwaStandalone: boolean;
+  privacyPopoverOpen: boolean;
+  formatTipOpen: boolean;
+  mobileTab: 'stage' | 'mixer' | 'trainer' | 'loop';
+  privacyAudit: PrivacyAuditSummary;
   webcam: WebcamCompareState;
   practiceLog: PracticeLogState;
   activePreset: MixerPresetId | null;
@@ -154,7 +165,6 @@ const PREF_LOCALE_KEY = 'loopdeck.pref.locale';
 
 function readInitialPreferences(): { locale: Locale; theme: ThemeMode } {
   const params = new URLSearchParams(window.location.search);
-  const qLang = params.get('lang');
   const qTheme = params.get('theme');
 
   let savedLocale: string | null = null;
@@ -166,12 +176,11 @@ function readInitialPreferences(): { locale: Locale; theme: ThemeMode } {
     // ignore private mode
   }
 
-  const locale: Locale =
-    qLang === 'zh' || qLang === 'en'
-      ? qLang
-      : savedLocale === 'zh' || savedLocale === 'en'
-        ? savedLocale
-        : 'en';
+  const locale: Locale = detectInitialLocale(
+    window.location.search,
+    savedLocale,
+    typeof navigator !== 'undefined' ? navigator.language : '',
+  );
 
   const theme: ThemeMode =
     qTheme === 'alabaster' || qTheme === 'obsidian'
@@ -316,6 +325,16 @@ class LoopDeckApp {
       pwaStandalone:
         Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
         (window.navigator as Navigator & { standalone?: boolean }).standalone === true,
+      privacyPopoverOpen: false,
+      formatTipOpen: false,
+      mobileTab: 'stage',
+      privacyAudit: {
+        uploadedBytes: 0,
+        externalRequests: 0,
+        localRequests: 0,
+        externalHosts: [],
+        lastCheckedAt: Date.now(),
+      },
       webcam: createInitialWebcamState(),
       practiceLog: loadPracticeLog(),
       activePreset: 'full',
@@ -330,6 +349,10 @@ class LoopDeckApp {
     }
 
     this.bindGlobalEvents();
+    startLivePrivacyAudit((summary) => {
+      this.state.privacyAudit = summary;
+      this.syncPrivacyAuditDom();
+    });
     this.renderShell();
     this.startLoop();
   }
@@ -455,6 +478,16 @@ class LoopDeckApp {
         this.state.pwaGuideOpen = false;
         document.getElementById('pwa-guide-box')?.classList.remove('open');
       }
+      if (this.state.privacyPopoverOpen && !target?.closest('#privacy-audit-anchor')) {
+        this.state.privacyPopoverOpen = false;
+        document.getElementById('privacy-audit-popover')?.classList.remove('open');
+        document.getElementById('btn-privacy-audit')?.classList.remove('is-open');
+      }
+      if (this.state.formatTipOpen && !target?.closest('#format-tip-anchor')) {
+        this.state.formatTipOpen = false;
+        document.getElementById('format-tip-popover')?.classList.remove('open');
+        document.getElementById('btn-format-tip')?.classList.remove('hw-btn-active');
+      }
     });
 
     // Capture PWA install prompt for Install Offline App button
@@ -490,6 +523,12 @@ class LoopDeckApp {
         this.state.sectionModalOpen = false;
         this.state.practiceLogModalOpen = false;
         this.state.pwaGuideOpen = false;
+        this.state.privacyPopoverOpen = false;
+        this.state.formatTipOpen = false;
+        document.getElementById('privacy-audit-popover')?.classList.remove('open');
+        document.getElementById('btn-privacy-audit')?.classList.remove('is-open');
+        document.getElementById('format-tip-popover')?.classList.remove('open');
+        document.getElementById('btn-format-tip')?.classList.remove('hw-btn-active');
         this.syncModals();
         return;
       }
@@ -1419,11 +1458,38 @@ class LoopDeckApp {
               </svg>
             </div>
             <div class="brand-title-wrap">
-              <span class="brand-title">${t.appName}</span>
-              <span class="offline-pill mono">
-                <span class="led led-emerald"></span>
-                ${t.offlineBadge}
-              </span>
+              <span class="brand-title"><span class="brand-title-full">${t.appName}</span><span class="brand-title-short">LoopDeck</span></span>
+              <div class="dropdown-anchor" id="privacy-audit-anchor">
+                <button id="btn-privacy-audit" class="offline-pill offline-pill-btn mono" type="button" aria-haspopup="dialog" aria-expanded="${this.state.privacyPopoverOpen}">
+                  <span class="led led-emerald" id="led-privacy-status"></span>
+                  <span class="offline-pill-full">${t.offlineBadge}</span>
+                  <span class="offline-pill-short">${t.privacyShortPill}</span>
+                </button>
+                <div id="privacy-audit-popover" class="privacy-popover ${this.state.privacyPopoverOpen ? 'open' : ''}" role="dialog" aria-label="${t.privacyTitle}">
+                  <div class="privacy-popover-head">
+                    <span class="privacy-popover-title"><span class="led led-emerald"></span><strong>${t.privacyTitle}</strong></span>
+                    <button id="btn-privacy-close" class="hw-btn hw-btn-xs" type="button">×</button>
+                  </div>
+                  <div class="privacy-metric-line mono">
+                    <span>${t.privacyUploaded}</span>
+                    <strong id="privacy-uploaded-val" style="color:var(--emerald)">0 B</strong>
+                    <span style="color:var(--ink-muted)">·</span>
+                    <span>${t.privacyExternal}</span>
+                    <strong id="privacy-external-val" style="color:var(--emerald)">0</strong>
+                  </div>
+                  <div class="privacy-meta-grid mono">
+                    <div>
+                      <span class="privacy-k">${t.privacyObserverLabel}</span>
+                      <span class="privacy-v" style="color:var(--emerald)">${t.privacyObserverLive}</span>
+                    </div>
+                    <div>
+                      <span class="privacy-k">${t.privacyLocalLoads}</span>
+                      <span class="privacy-v" id="privacy-local-val">0</span>
+                    </div>
+                  </div>
+                  <p class="privacy-tip">${t.privacyAirplaneTip}</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1436,7 +1502,7 @@ class LoopDeckApp {
           </div>
 
           <div class="header-actions">
-            <button id="btn-import-media" class="hw-btn" type="button">${t.importMediaBtn}</button>
+            <button id="btn-import-media" class="hw-btn" type="button"><span class="btn-label-full">${t.importMediaBtn}</span><span class="btn-label-short">${this.state.locale === 'zh' ? '打开' : 'Open'}</span></button>
             <button id="btn-import-stems" class="hw-btn" type="button">${t.importStemsBtn}</button>
 
             <div class="dropdown-anchor">
@@ -1488,7 +1554,7 @@ class LoopDeckApp {
           </div>
         </header>
 
-        <main class="deck-workspace">
+        <main class="deck-workspace" id="deck-workspace" data-mobile-tab="${this.state.mobileTab}">
           <!-- LEFT: 60FPS DANCE MIRROR STAGE + TRANSPORT -->
           <section class="deck-panel stage-panel">
             <div class="stage-toolbar">
@@ -1524,7 +1590,33 @@ class LoopDeckApp {
             <div id="stage-viewport-wrap" class="stage-viewport-wrap">
               <div class="stage-choreo-pane">
                 <canvas id="stage-canvas" class="stage-canvas"></canvas>
-                <div class="stage-drop-hint">${t.dropHint}</div>
+                <div class="stage-drop-bar" id="format-tip-anchor">
+                  <span class="stage-drop-hint-text">${t.dropHint}</span>
+                  <button id="btn-format-tip" class="hw-btn hw-btn-xs format-tip-trigger" type="button" aria-haspopup="dialog" aria-expanded="${this.state.formatTipOpen}">
+                    <span>ⓘ ${t.formatTipBtn}</span>
+                  </button>
+                  <div id="format-tip-popover" class="format-tip-popover ${this.state.formatTipOpen ? 'open' : ''}" role="dialog" aria-label="${t.formatTipTitle}">
+                    <div class="privacy-popover-head">
+                      <strong>${t.formatTipTitle}</strong>
+                      <button id="btn-format-tip-close" class="hw-btn hw-btn-xs" type="button">×</button>
+                    </div>
+                    <div class="format-tip-section">
+                      <div class="format-tip-sub">${t.formatTipMovTitle}</div>
+                      <p>${t.formatTipMovBody}</p>
+                    </div>
+                    <div class="format-tip-section">
+                      <div class="format-tip-sub">${t.formatTipPlatformsTitle}</div>
+                      <p>${t.formatTipPlatformsBody}</p>
+                    </div>
+                    <div class="format-tip-section">
+                      <div class="format-tip-sub">${t.formatTipDemucsTitle}</div>
+                      <div class="format-tip-cmd-row mono">
+                        <code id="format-tip-cmd">${LOOPDECK_STEMS_NPX_CMD}</code>
+                        <button id="btn-copy-stems-cmd" class="hw-btn hw-btn-xs" type="button">${t.copyCmd}</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div id="webcam-pane" class="webcam-pane" aria-label="${t.webcamCompareBtn}">
                 <video id="webcam-video" class="webcam-video is-mirrored" autoplay playsinline muted></video>
@@ -1647,7 +1739,7 @@ class LoopDeckApp {
             </section>
 
             <!-- MODULE B: SPEED, KEY TRANSPOSE & AUTO STEP-UP TEMPO TRAINER -->
-            <section class="hw-module">
+            <section class="hw-module trainer-module">
               <div class="module-head">
                 <span class="module-title">
                   <span class="led led-orange"></span>
@@ -1717,7 +1809,7 @@ class LoopDeckApp {
             </section>
 
             <!-- MODULE C: METRONOME & 4-BEAT COUNT-IN -->
-            <section class="hw-module">
+            <section class="hw-module metronome-module">
               <div class="module-head">
                 <span class="module-title">
                   <span class="led led-vermilion"></span>
@@ -1772,6 +1864,22 @@ class LoopDeckApp {
             <div class="sections-strip" id="sections-strip"></div>
           </section>
         </main>
+
+        <!-- MOBILE (<900px) TOUCH-SAFE BOTTOM NAVIGATION -->
+        <nav class="mobile-deck-nav" aria-label="Mobile workspace tabs">
+          <button type="button" class="mobile-nav-btn ${this.state.mobileTab === 'stage' ? 'active' : ''}" data-mobile-tab-btn="stage">
+            <span>${t.mobileNavStage}</span>
+          </button>
+          <button type="button" class="mobile-nav-btn ${this.state.mobileTab === 'mixer' ? 'active' : ''}" data-mobile-tab-btn="mixer">
+            <span>${t.mobileNavMixer}</span>
+          </button>
+          <button type="button" class="mobile-nav-btn ${this.state.mobileTab === 'trainer' ? 'active' : ''}" data-mobile-tab-btn="trainer">
+            <span>${t.mobileNavTrainer}</span>
+          </button>
+          <button type="button" class="mobile-nav-btn ${this.state.mobileTab === 'loop' ? 'active' : ''}" data-mobile-tab-btn="loop">
+            <span>${t.mobileNavLoop}</span>
+          </button>
+        </nav>
       </div>
 
       <!-- DRAG & DROP OVERLAY -->
@@ -1890,6 +1998,64 @@ class LoopDeckApp {
 
   private wireShellEvents(): void {
     // Header actions
+    document.getElementById('btn-privacy-audit')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.state.privacyPopoverOpen = !this.state.privacyPopoverOpen;
+      document
+        .getElementById('privacy-audit-popover')
+        ?.classList.toggle('open', this.state.privacyPopoverOpen);
+      document
+        .getElementById('btn-privacy-audit')
+        ?.classList.toggle('is-open', this.state.privacyPopoverOpen);
+      this.syncPrivacyAuditDom();
+    });
+    document.getElementById('btn-privacy-close')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.state.privacyPopoverOpen = false;
+      document.getElementById('privacy-audit-popover')?.classList.remove('open');
+      document.getElementById('btn-privacy-audit')?.classList.remove('is-open');
+    });
+
+    // Dropzone Video Format & Local Prep Tip popover
+    document.getElementById('btn-format-tip')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.state.formatTipOpen = !this.state.formatTipOpen;
+      document
+        .getElementById('format-tip-popover')
+        ?.classList.toggle('open', this.state.formatTipOpen);
+      document
+        .getElementById('btn-format-tip')
+        ?.classList.toggle('hw-btn-active', this.state.formatTipOpen);
+    });
+    document.getElementById('btn-format-tip-close')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.state.formatTipOpen = false;
+      document.getElementById('format-tip-popover')?.classList.remove('open');
+      document.getElementById('btn-format-tip')?.classList.remove('hw-btn-active');
+    });
+    document.getElementById('btn-copy-stems-cmd')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.currentTarget as HTMLButtonElement;
+      navigator.clipboard?.writeText(LOOPDECK_STEMS_NPX_CMD).catch(() => {});
+      btn.textContent = this.t.copiedCmd;
+      window.setTimeout(() => {
+        btn.textContent = this.t.copyCmd;
+      }, 1500);
+    });
+
+    // Mobile tab switching (<900px)
+    document.querySelectorAll<HTMLButtonElement>('[data-mobile-tab-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.mobileTabBtn as 'stage' | 'mixer' | 'trainer' | 'loop';
+        if (!nextTab) return;
+        this.state.mobileTab = nextTab;
+        document.getElementById('deck-workspace')?.setAttribute('data-mobile-tab', nextTab);
+        document.querySelectorAll<HTMLButtonElement>('[data-mobile-tab-btn]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mobileTabBtn === nextTab);
+        });
+      });
+    });
+
     document.getElementById('btn-open-queue')?.addEventListener('click', () => {
       this.state.queueModalOpen = true;
       this.syncModals();
@@ -2156,9 +2322,11 @@ class LoopDeckApp {
         const onUp = () => {
           slot.removeEventListener('pointermove', onMove);
           slot.removeEventListener('pointerup', onUp);
+          slot.removeEventListener('pointercancel', onUp);
         };
         slot.addEventListener('pointermove', onMove);
         slot.addEventListener('pointerup', onUp);
+        slot.addEventListener('pointercancel', onUp);
       });
 
       slot.addEventListener(
@@ -2398,9 +2566,10 @@ class LoopDeckApp {
           ? timeToCanvasX(this.state.loop.pointB, rect.width, view)
           : -999;
 
-      if (Math.abs(x - ax) <= 14) {
+      const handleHitPx = e.pointerType === 'touch' ? 26 : 14;
+      if (Math.abs(x - ax) <= handleHitPx) {
         this.state.draggingWaveHandle = 'A';
-      } else if (Math.abs(x - bx) <= 14) {
+      } else if (Math.abs(x - bx) <= handleHitPx) {
         this.state.draggingWaveHandle = 'B';
       } else {
         this.state.draggingWaveHandle = 'scrub';
@@ -2439,6 +2608,10 @@ class LoopDeckApp {
       if (this.state.draggingWaveHandle === 'A' || this.state.draggingWaveHandle === 'B') {
         this.scheduleAutoSave();
       }
+      this.state.draggingWaveHandle = null;
+    });
+
+    canvas.addEventListener('pointercancel', () => {
       this.state.draggingWaveHandle = null;
     });
 
@@ -2629,6 +2802,16 @@ class LoopDeckApp {
     this.syncLoopReadout();
     this.renderSectionCards();
     this.syncLiveReadouts();
+    this.syncPrivacyAuditDom();
+  }
+
+  private syncPrivacyAuditDom(): void {
+    const upEl = document.getElementById('privacy-uploaded-val');
+    if (upEl) upEl.textContent = formatAuditBytes(this.state.privacyAudit.uploadedBytes);
+    const extEl = document.getElementById('privacy-external-val');
+    if (extEl) extEl.textContent = String(this.state.privacyAudit.externalRequests);
+    const locEl = document.getElementById('privacy-local-val');
+    if (locEl) locEl.textContent = String(this.state.privacyAudit.localRequests);
   }
 
   private syncMixerFadersDom(): void {
@@ -2637,7 +2820,9 @@ class LoopDeckApp {
       const ch = this.state.mixer.channels[id];
       const eff = effective[id];
       const norm = ch.level / 1.5; // 0..1
-      const bottomPx = Math.round(norm * 90);
+      const slotEl = document.querySelector<HTMLElement>(`[data-fader="${id}"]`);
+      const trackSpan = Math.max(90, (slotEl?.clientHeight ?? 104) - 14);
+      const bottomPx = Math.round(norm * trackSpan);
 
       const strip = document.getElementById(`strip-${id}`);
       strip?.classList.toggle('is-muted', ch.muted);

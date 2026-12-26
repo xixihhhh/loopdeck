@@ -144,6 +144,29 @@ export interface Translations {
   toastStepUpAdvanced: string;
   toastStepUpMastered: string;
   toastSectionAdded: string;
+
+  // v0.3.0 Privacy Audit, Dropzone Format Prep Tip & Mobile Nav
+  privacyShortPill: string;
+  privacyTitle: string;
+  privacyUploaded: string;
+  privacyExternal: string;
+  privacyObserverLabel: string;
+  privacyObserverLive: string;
+  privacyLocalLoads: string;
+  privacyAirplaneTip: string;
+  formatTipBtn: string;
+  formatTipTitle: string;
+  formatTipMovTitle: string;
+  formatTipMovBody: string;
+  formatTipPlatformsTitle: string;
+  formatTipPlatformsBody: string;
+  formatTipDemucsTitle: string;
+  copyCmd: string;
+  copiedCmd: string;
+  mobileNavStage: string;
+  mobileNavMixer: string;
+  mobileNavTrainer: string;
+  mobileNavLoop: string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -321,6 +344,31 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     toastStepUpAdvanced: 'Step-Up Trainer advanced to',
     toastStepUpMastered: 'Target tempo mastered!',
     toastSectionAdded: 'Added section bookmark',
+
+    privacyShortPill: '0 B Local',
+    privacyTitle: 'Live Zero-Upload Privacy Audit',
+    privacyUploaded: 'Uploaded Bytes:',
+    privacyExternal: 'External Requests:',
+    privacyObserverLabel: 'Monitor',
+    privacyObserverLive: 'PerformanceObserver Live',
+    privacyLocalLoads: 'Local Origin Assets',
+    privacyAirplaneTip:
+      'Verification tip: Turn on Airplane Mode or disconnect Wi-Fi before dropping your dance videos — Mirror Flip, 4-fader DSP/Stems & A-B WAV export work 100% locally.',
+    formatTipBtn: 'Format & Stem Prep Tip',
+    formatTipTitle: 'Video Format & Local Prep Tip',
+    formatTipMovTitle: 'iPhone .MOV / Local Videos',
+    formatTipMovBody:
+      'MP4 (H.264/AAC), WebM, H.264 .MOV, MP3, WAV, M4A, FLAC & OGG play directly in browser RAM. If an iPhone HEVC .mov shows black video in Chrome, transcode locally: ffmpeg -i input.mov -c:v libx264 -c:a aac practice.mp4',
+    formatTipPlatformsTitle: 'Bilibili / YouTube Local MP4 & WAV',
+    formatTipPlatformsBody:
+      'Drop any locally saved Bilibili or YouTube MP4/WebM/WAV practice clip directly onto this stage — zero upload, instant Mirror Flip (M) & zero-wait Vocal Out DSP.',
+    formatTipDemucsTitle: 'Optional 4-Stem Separation (Local Demucs CLI)',
+    copyCmd: 'Copy',
+    copiedCmd: 'Copied',
+    mobileNavStage: 'Stage',
+    mobileNavMixer: 'Mixer',
+    mobileNavTrainer: 'Tempo',
+    mobileNavLoop: 'Loop',
   },
   zh: {
     appName: 'LoopDeck · 扒练台',
@@ -496,5 +544,30 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     toastStepUpAdvanced: '自动提速阶梯已升至',
     toastStepUpMastered: '恭喜！目标速度已达成',
     toastSectionAdded: '已添加彩色段落标记',
+
+    privacyShortPill: '0 B 零上传',
+    privacyTitle: '实时零上传隐私审计',
+    privacyUploaded: '已上传字节:',
+    privacyExternal: '外部请求:',
+    privacyObserverLabel: '审计引擎',
+    privacyObserverLive: 'PerformanceObserver 实时监测',
+    privacyLocalLoads: '同源本地资源',
+    privacyAirplaneTip:
+      '验证小贴士：拖入排练视频前可先断开 Wi-Fi 或开启飞行模式，镜像翻转、四轨混音、变速不变调与 A-B WAV 导出照常 100% 离线运行。',
+    formatTipBtn: '格式与四轨预处理指南',
+    formatTipTitle: '本地视频格式 & 四轨预处理贴士',
+    formatTipMovTitle: 'iPhone .MOV / 本地音视频',
+    formatTipMovBody:
+      '支持直接拖入本地 MP4 (H.264/AAC)、WebM、H.264 .MOV 及 MP3/WAV/M4A/FLAC/OGG。若 iPhone HEVC 编码 .mov 在 Chrome 中无画面，可在本地一行转码：ffmpeg -i input.mov -c:v libx264 -c:a aac practice.mp4',
+    formatTipPlatformsTitle: 'B站 / YouTube 本地 MP4 & WAV',
+    formatTipPlatformsBody:
+      '将本地保存好的 B站 / YouTube 练习视频（MP4/WebM）或音频（WAV/MP3）直接拖入舞台即可秒开镜像扒舞与零等待消人声，全程本地内存运行零上传。',
+    formatTipDemucsTitle: '可选：本机 Demucs 离线拆四轨命令',
+    copyCmd: '复制',
+    copiedCmd: '已复制',
+    mobileNavStage: '舞镜',
+    mobileNavMixer: '四轨',
+    mobileNavTrainer: '变速',
+    mobileNavLoop: '波形',
   },
 };

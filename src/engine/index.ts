@@ -8,3 +8,4 @@ export * from './demo-track.js';
 export * from './webcam-compare.js';
 export * from './loop-exporter.js';
 export * from './practice-log.js';
+export * from './privacy-audit.js';

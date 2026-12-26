@@ -396,6 +396,7 @@ select {
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
 }
 
 .stage-canvas.pan-locked {
@@ -860,6 +861,7 @@ select {
   border: 1px solid var(--border);
   border-radius: 2px;
   outline: none;
+  touch-action: none;
 }
 
 .hw-range::-webkit-slider-thumb {
@@ -1084,6 +1086,7 @@ select {
   height: 100%;
   display: block;
   cursor: crosshair;
+  touch-action: none;
 }
 
 /* Color-Coded Section Cards Strip */
@@ -1689,4 +1692,506 @@ select {
   justify-content: space-between;
   gap: 8px;
   font-size: 11px;
+}
+
+/* ==========================================================================
+   v0.3.0 Additions: Interactive Zero-Upload Privacy Audit Popover,
+   Dropzone Video Format & Local Prep Tip Popover, and 390x844 Mobile UX
+   ========================================================================== */
+
+.offline-pill-btn {
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.offline-pill-btn:hover,
+.offline-pill-btn.is-open {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+  color: var(--ink);
+}
+
+.offline-pill-short,
+.brand-title-short,
+.btn-label-short {
+  display: none;
+}
+
+.privacy-popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  width: min(330px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+  z-index: 95;
+  display: none;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.privacy-popover.open {
+  display: flex;
+}
+
+.privacy-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.privacy-popover-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.privacy-metric-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 4px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.privacy-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  font-size: 10.5px;
+}
+
+.privacy-meta-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.privacy-k {
+  font-size: 9.5px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.privacy-v {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.privacy-tip {
+  margin: 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+/* Dropzone Interactive Format & Local Stem Prep Tip Bar */
+.stage-drop-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.stage-drop-hint-text {
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: rgba(17, 17, 20, 0.78);
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-theme='alabaster'] .stage-drop-hint-text {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.format-tip-trigger {
+  pointer-events: auto;
+  flex-shrink: 0;
+  background: rgba(17, 17, 20, 0.88);
+  border-color: var(--border-strong);
+}
+
+[data-theme='alabaster'] .format-tip-trigger {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.format-tip-popover {
+  pointer-events: auto;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(410px, calc(100vw - 32px));
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+  z-index: 35;
+  display: none;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.format-tip-popover.open {
+  display: flex;
+}
+
+.format-tip-section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.format-tip-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--orange);
+}
+
+.format-tip-section p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.format-tip-cmd-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--well);
+  border: 1px solid var(--border);
+}
+
+.format-tip-cmd-row code {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.mobile-deck-nav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .deck-shell {
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 100vw;
+    padding-bottom: 58px;
+    overflow-x: hidden;
+  }
+
+  .deck-header {
+    height: auto;
+    min-height: 50px;
+    padding: 6px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .brand-group {
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .brand-title-wrap {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 13px;
+  }
+
+  .brand-title-full,
+  .btn-label-full {
+    display: none;
+  }
+
+  .brand-title-short,
+  .btn-label-short {
+    display: inline;
+  }
+
+  .offline-pill {
+    display: inline-flex;
+  }
+
+  .offline-pill-full {
+    display: none;
+  }
+
+  .offline-pill-short {
+    display: inline;
+  }
+
+  .offline-pill-btn {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .privacy-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 56px;
+    width: auto;
+    max-width: none;
+  }
+
+  .header-center {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  #btn-import-stems,
+  #btn-practice-log,
+  #btn-shortcuts,
+  #pwa-install-anchor,
+  .header-actions .dropdown-anchor {
+    display: none;
+  }
+
+  .header-actions .hw-btn {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .deck-workspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    gap: 0;
+  }
+
+  .deck-workspace[data-mobile-tab='stage'] .console-column,
+  .deck-workspace[data-mobile-tab='stage'] .timeline-panel {
+    display: none;
+  }
+
+  .deck-workspace[data-mobile-tab='mixer'] .stage-panel,
+  .deck-workspace[data-mobile-tab='mixer'] .trainer-module,
+  .deck-workspace[data-mobile-tab='mixer'] .metronome-module,
+  .deck-workspace[data-mobile-tab='mixer'] .timeline-panel {
+    display: none;
+  }
+
+  .deck-workspace[data-mobile-tab='trainer'] .stage-panel,
+  .deck-workspace[data-mobile-tab='trainer'] .mixer-module,
+  .deck-workspace[data-mobile-tab='trainer'] .timeline-panel {
+    display: none;
+  }
+
+  .deck-workspace[data-mobile-tab='loop'] .stage-panel,
+  .deck-workspace[data-mobile-tab='loop'] .console-column {
+    display: none;
+  }
+
+  .stage-toolbar {
+    height: auto;
+    min-height: 44px;
+    padding: 6px 8px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .stage-toolbar::-webkit-scrollbar,
+  .transport-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stage-toolbar .kbd-hint,
+  .transport-bar .kbd-hint {
+    display: none;
+  }
+
+  .stage-viewport-wrap {
+    min-height: 300px;
+    height: 44dvh;
+  }
+
+  .stage-drop-hint-text {
+    display: none;
+  }
+
+  .stage-drop-bar {
+    justify-content: flex-end;
+  }
+
+  .format-tip-trigger {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+
+  .transport-bar {
+    height: auto;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow-x: visible;
+  }
+
+  .transport-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .transport-controls .hw-btn {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 12px;
+    flex: 1 1 auto;
+  }
+
+  .lcd-cluster {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .master-vu-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .master-vu-wrap .hw-range {
+    flex: 1 !important;
+    width: auto !important;
+  }
+
+  /* Touch-friendly tall faders on mobile */
+  .mixer-faders-grid {
+    gap: 6px;
+  }
+
+  .fader-body {
+    height: 152px;
+  }
+
+  .v-fader-slot {
+    width: 44px;
+    height: 144px;
+    touch-action: none;
+  }
+
+  .v-fader-rail {
+    height: 136px;
+  }
+
+  .v-fader-cap {
+    width: 34px;
+    height: 18px;
+  }
+
+  .ms-btn {
+    min-height: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+
+  .preset-strip .hw-btn,
+  .preset-keys-row .hw-btn {
+    min-height: 38px;
+    height: 38px;
+  }
+
+  .stepup-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mini-input {
+    height: 36px;
+    font-size: 12px;
+  }
+
+  .waveform-container {
+    height: 132px;
+  }
+
+  .timeline-panel {
+    padding: 10px 10px 16px;
+  }
+
+  .mobile-deck-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .mobile-nav-btn {
+    min-height: 46px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--well);
+    color: var(--ink-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-nav-btn.active {
+    background: var(--orange-soft);
+    border-color: var(--orange);
+    color: var(--orange);
+  }
 }

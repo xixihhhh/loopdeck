@@ -33,7 +33,7 @@ Zero cloud upload · Unlimited local tracks · Free MIT alternative to Moises.ai
 
 Dancers, choreographers, singers, guitarists, and drummers spend hours looping tricky 8-counts, mirroring choreography, isolating drums or vocals, and ramping tempo from `70%` back up to `100%`. Existing tools either charge **$48–$300/year**, cap uploads at 5 songs/month, or upload private studio videos to remote servers.
 
-**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling.
+**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Click the top **`100% LOCAL · ZERO UPLOAD`** badge anytime to inspect live `PerformanceObserver` telemetry (`Uploaded Bytes: 0 B · External Requests: 0`), or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
 
 | Capability | LoopDeck (MIT) | Moises.ai ($48–$300/yr) | Paid Dance Mirror Apps |
 | :--- | :---: | :---: | :---: |
@@ -89,24 +89,24 @@ LoopDeck also ships as a zero-runtime-dependency Node CLI (`Node >= 20`):
 
 ```bash
 # 1. Start the offline Web Studio locally (no internet required)
-npx loopdeck serve --port 4173
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck serve --port 4173
 
 # 2. Separate any local video or song into 4 WAV stems using local FFmpeg + Demucs
-npx loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
 # Preview exact commands without running:
-npx loopdeck stems ./choreography.mp4 --dry-run
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./choreography.mp4 --dry-run
 
 # 3. Generate the built-in 4-stem WAV demo pack locally on disk
-npx loopdeck demo --out ./demo-stems --track urban-120
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck demo --out ./demo-stems --track urban-120
 
 # 4. Create, export, and bundle portable offline practice sessions (with SHA-256 manifest)
-npx loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
-npx loopdeck session export ./session.json --format md --out cuesheet.md
-npx loopdeck session export ./session.json --format csv --out sections.csv
-npx loopdeck session bundle ./session.json --out ./practice-pack
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
 
 # 5. Check local Node / FFmpeg / Demucs environment
-npx loopdeck doctor
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck doctor
 ```
 
 ---

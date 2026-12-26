@@ -22,7 +22,7 @@ import {
 } from './engine/sections.js';
 import type { DemoTrackId } from './engine/demo-track.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
