@@ -3,24 +3,79 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LoopDeck · 扒练台 — Offline Dance Mirror, 4-Fader Stem Mixer & A-B Loop Deck</title>
+    <title>LoopDeck · 扒练台 — Offline Dance Mirror, 4-Fader Stem Mixer &amp; A-B Loop Deck</title>
     <meta
       name="description"
-      content="100% local-first offline dance mirror, real-time 4-fader stem/EQ mixer, pitch-preserving speed trainer, 4-beat count-in metronome, and A-B loop practice deck. Zero cloud upload."
+      content="100% local-first offline installable PWA dance mirror, side-by-side local webcam posture compare (W), 4-fader stem/EQ mixer, pitch-preserving speed trainer, trimmed A-B WAV loop export, and tempo mastery tracker."
     />
-    <meta property="og:title" content="LoopDeck — Offline Dance Mirror & 4-Fader Stem Practice Deck" />
+    <meta name="theme-color" content="#09090B" />
+    <link rel="canonical" href="https://xixihhhh.github.io/loopdeck/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://xixihhhh.github.io/loopdeck/" />
+    <meta property="og:title" content="LoopDeck · 扒练台 — Offline Dance Mirror, Webcam Compare &amp; 4-Fader Stem Deck" />
     <meta
       property="og:description"
-      content="Zero-upload dance mirror, real-time 4-fader stem/EQ mixer, pitch-preserving speed & step-up tempo trainer in your browser."
+      content="Zero-upload dance mirror, local side-by-side webcam compare, 4-fader stem/EQ mixer, pitch-preserving step-up speed trainer, A-B WAV loop export, and practice mastery tracker."
     />
-    <meta property="og:image" content="./assets/social-preview.png" />
+    <meta property="og:image" content="https://xixihhhh.github.io/loopdeck/assets/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="LoopDeck Obsidian Studio Dance Mirror and 4-Fader Stem Practice Deck" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LoopDeck — Offline Dance Mirror, Webcam Compare &amp; 4-Fader Stem Deck" />
+    <meta
+      name="twitter:description"
+      content="100% offline installable PWA dance mirror with side-by-side webcam compare (W), 4-fader stem mixer, trimmed A-B WAV export, and tempo mastery tracker."
+    />
+    <meta name="twitter:image" content="https://xixihhhh.github.io/loopdeck/assets/social-preview.png" />
+
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2309090B'/%3E%3Cpath d='M6 10v12M26 10v12M6 10h3M6 22h3M26 10h-3M26 22h-3' stroke='%23F4F4F5' stroke-width='2' stroke-linecap='square' fill='none'/%3E%3Cpath d='M11 16h2v-4h2v8h2v-6h2v4h2' stroke='%23F97316' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
     />
-    <script type="module" crossorigin src="./studio-assets/index-DeF6AQUn.js"></script>
-    <link rel="stylesheet" crossorigin href="./studio-assets/index-C5moD1uo.css">
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "LoopDeck",
+        "alternateName": "LoopDeck 扒练台",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web, macOS, Windows, Linux",
+        "softwareVersion": "0.2.0",
+        "url": "https://xixihhhh.github.io/loopdeck/",
+        "downloadUrl": "https://github.com/xixihhhh/loopdeck/releases",
+        "license": "https://opensource.org/licenses/MIT",
+        "screenshot": "https://xixihhhh.github.io/loopdeck/assets/studio-obsidian.png",
+        "description": "100% local-first offline PWA dance mirror, side-by-side local webcam posture compare, 4-fader stem/EQ mixer, pitch-preserving step-up speed trainer, A-B practice loop WAV export, and practice mastery tracker.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "60fps Dance Mirror with horizontal flip (M), 3.0x zoom, pan lock & frame stepping",
+          "Local Side-by-Side Webcam Mirror Compare (W) via getUserMedia with zero upload",
+          "Dual-mode 4-Fader Stem Sync & Mid-Side DSP practice mixer",
+          "Pitch-preserving speed trainer (0.25x-1.50x), key transpose & auto step-up ramp",
+          "Export trimmed A-B practice loop WAV with current 4-fader stem mix & speed settings",
+          "Persisted Practice Session Log & Tempo Mastery Tracker in localStorage",
+          "Installable offline PWA with cache-first Service Worker & Node CLI"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "xixihhhh",
+          "url": "https://github.com/xixihhhh"
+        }
+      }
+    </script>
+    <script type="module" crossorigin src="./studio-assets/index-BB0GJUsx.js"></script>
+    <link rel="stylesheet" crossorigin href="./studio-assets/index-Du4IPNvA.css">
   </head>
   <body>
     <div id="app"></div>

@@ -1,0 +1,29 @@
+# LoopDeck · 扒练台 v0.2.0
+
+> 100% local-first, offline-installable PWA & CLI dance mirror, side-by-side local webcam posture compare, real-time 4-fader stem/DSP mixer, pitch-preserving step-up tempo trainer, trimmed A-B practice loop WAV exporter, and tempo mastery tracker — free MIT alternative to Moises.ai & paid dance mirror apps with zero cloud upload.
+
+## Live Offline PWA & Links
+- Live Offline Web Studio (PWA): https://xixihhhh.github.io/loopdeck/
+- GitHub Repository: https://github.com/xixihhhh/loopdeck
+- Releases & Offline Bundles: https://github.com/xixihhhh/loopdeck/releases
+- Chinese Documentation: https://xixihhhh.github.io/loopdeck/ / https://github.com/xixihhhh/loopdeck/blob/main/README.zh-CN.md
+
+## Core Capabilities
+- **60fps Dance Mirror & Region Zoom/Pan Lock**: Instant horizontal flip (`M`), `1.0x–3.0x` zoom, pan lock, body-alignment overlays, frame-by-frame stepping (`[` / `]`), and PNG pose snapshots.
+- **Local Side-by-Side Webcam Mirror Compare (`W`)**: Optional 100% local `getUserMedia` camera feed placed side-by-side with choreography (mirrored cleanly, zero upload, graceful permission/no-camera handling).
+- **Dual-Mode 4-Fader Practice Mixer**: True 4-stem sync mode (Vocals, Drums, Bass, Instruments) + zero-wait Instant DSP mode (Mid-Side center vocal suppression + 4-band crossover) with Mute (`1–4`), Solo, and 5 mix presets.
+- **Pitch-Preserving Speed & Auto Step-Up Trainer**: `0.25x–1.50x` speed control, `-6..+6` semitone transpose, 4-beat pre-roll count-in (`C`), tap-tempo BPM (`T`), and automatic step-up speed ladder across A-B loops.
+- **Export Trimmed A-B Practice Loop WAV**: Renders the exact A-B loop with your current 4-fader stem mix AND speed/Pitch Lock settings (Hann OLA time-stretch) into a downloadable local 16-bit PCM `.wav` track.
+- **Practice Session Log & Tempo Mastery Tracker**: Persists practice duration, completed loops, and highest mastered speed per track and section in `localStorage`, with CSV export.
+- **True Offline PWA**: Installable desktop/mobile web app powered by a cache-first Service Worker (`sw.js`) and zero tracking or cloud upload.
+
+## CLI Quickstart (Node.js >= 20)
+- `npx loopdeck serve --port 4173` — run offline studio locally
+- `npx loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs` — local FFmpeg + Demucs 4-stem separation
+- `npx loopdeck demo --out ./demo-stems` — generate built-in 4-stem WAV pack on disk
+- `npx loopdeck session init / export / bundle` — portable JSON/MD/CSV practice packs
+
+## Keyboard Shortcuts
+- `Space` Play/Pause · `M` Mirror Flip · `W` Side-by-Side Webcam Compare
+- `A` / `B` Set Loop Points · `L` / `X` Toggle/Clear Loop · `R` Jump to A · `[` / `]` Frame Step
+- `1–4` Mute Stems · `T` Tap Tempo · `K` Click · `C` 4-Beat Count-In · `S` Add Section · `?` Shortcuts

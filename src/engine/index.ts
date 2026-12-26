@@ -5,3 +5,6 @@ export * from './sections.js';
 export * from './audio-mixer-math.js';
 export * from './video-stage-math.js';
 export * from './demo-track.js';
+export * from './webcam-compare.js';
+export * from './loop-exporter.js';
+export * from './practice-log.js';

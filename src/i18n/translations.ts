@@ -12,6 +12,35 @@ export interface Translations {
   shortcutsBtn: string;
   themeObsidian: string;
   themeAlabaster: string;
+  installAppBtn: string;
+  installedAppBtn: string;
+  installGuideTitle: string;
+  installGuideBody: string;
+  webcamCompareBtn: string;
+  webcamBadge: string;
+  webcamMirrorBtn: string;
+  webcamRetryBtn: string;
+  webcamCloseBtn: string;
+  webcamRequesting: string;
+  webcamDeniedTitle: string;
+  webcamDeniedDesc: string;
+  webcamUnavailableTitle: string;
+  webcamUnavailableDesc: string;
+  exportAbWavShort: string;
+  practiceLogBtn: string;
+  practiceLogTitle: string;
+  practiceLogDesc: string;
+  practiceStatTime: string;
+  practiceStatLoops: string;
+  practiceStatPeak: string;
+  practiceStatMastered: string;
+  practiceSectionsHeading: string;
+  practiceHistoryHeading: string;
+  practiceEmpty: string;
+  practiceExportCsv: string;
+  practiceReset: string;
+  toastLogExported: string;
+  toastLogReset: string;
 
   // Stage toolbar
   mirrorFlip: string;
@@ -129,6 +158,39 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     shortcutsBtn: 'Keys',
     themeObsidian: 'Obsidian',
     themeAlabaster: 'Alabaster',
+    installAppBtn: 'Install Offline App',
+    installedAppBtn: 'Offline Ready',
+    installGuideTitle: 'Install LoopDeck Offline Desktop App',
+    installGuideBody:
+      'Service Worker offline cache is active. Click the Install icon in Chrome/Edge address bar, or File → Add to Dock / Share → Add to Home Screen in Safari to practice 100% offline anytime.',
+    webcamCompareBtn: 'Cam',
+    webcamBadge: 'LOCAL CAM · ZERO UPLOAD',
+    webcamMirrorBtn: 'Flip Cam',
+    webcamRetryBtn: 'Retry Camera',
+    webcamCloseBtn: 'Hide Cam',
+    webcamRequesting: 'Requesting local camera access…',
+    webcamDeniedTitle: 'Camera Permission Needed',
+    webcamDeniedDesc:
+      'Allow camera access in your browser bar for real-time side-by-side posture comparison. Video stays 100% local and is never uploaded.',
+    webcamUnavailableTitle: 'No Local Camera Detected',
+    webcamUnavailableDesc:
+      'Connect a webcam or close other apps using your camera, then click Retry. You can continue practicing normally without a camera.',
+    exportAbWavShort: 'A-B WAV',
+    practiceLogBtn: 'Mastery Log',
+    practiceLogTitle: 'Practice Session Log & Tempo Mastery',
+    practiceLogDesc:
+      'Automatically saved locally in your browser. Tracks practice duration, completed A-B loops, and peak mastered speed per section.',
+    practiceStatTime: 'Practice Time',
+    practiceStatLoops: 'Loops Completed',
+    practiceStatPeak: 'Peak Speed',
+    practiceStatMastered: '1.00× Mastered',
+    practiceSectionsHeading: 'Section Tempo Mastery',
+    practiceHistoryHeading: 'Recent Practice Sessions',
+    practiceEmpty: 'Press Space to start practicing — completed loops and peak speeds appear here automatically.',
+    practiceExportCsv: 'Export Log (.csv)',
+    practiceReset: 'Reset Log',
+    toastLogExported: 'Practice mastery log exported (.csv)',
+    toastLogReset: 'Practice mastery log cleared',
 
     mirrorFlip: 'Mirror',
     zoomLabel: 'Zoom',
@@ -144,7 +206,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     },
     stepPrevFrame: '-1f',
     stepNextFrame: '+1f',
-    snapshotFrame: 'Snap PNG',
+    snapshotFrame: 'PNG',
     dropHint: 'Drop MP4 / WebM / MOV / MP3 / WAV anywhere — 100% in browser RAM',
 
     play: 'Play',
@@ -231,6 +293,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     shortcutsItems: [
       ['Space', 'Play / Pause (with 4-beat count-in if enabled)'],
       ['M', 'Toggle Horizontal Dance Mirror Flip'],
+      ['W', 'Toggle Side-by-Side Local Webcam Mirror Compare'],
       ['A / B', 'Set Loop Point A / Point B at playhead'],
       ['L / X', 'Toggle A-B Loop / Clear A-B Loop'],
       ['R', 'Jump playhead to Point A (or track start)'],
@@ -270,6 +333,39 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     shortcutsBtn: '快捷键',
     themeObsidian: '曜石黑',
     themeAlabaster: '暖白瓷',
+    installAppBtn: '安装离线桌面版',
+    installedAppBtn: '已离线就绪',
+    installGuideTitle: '安装 LoopDeck 离线桌面版',
+    installGuideBody:
+      '离线缓存引擎（Service Worker）已启用。Chrome / Edge 点击地址栏右侧安装图标即可安装；Safari 选择「文件 → 添加到程序坞」或「分享 → 添加到主屏幕」，断网也可随时开练。',
+    webcamCompareBtn: '镜头对比',
+    webcamBadge: '本地镜像镜头 · 零上传',
+    webcamMirrorBtn: '翻转镜头',
+    webcamRetryBtn: '重试打开',
+    webcamCloseBtn: '关闭镜头',
+    webcamRequesting: '正在请求本地摄像头权限…',
+    webcamDeniedTitle: '需要摄像头访问权限',
+    webcamDeniedDesc:
+      '请在浏览器地址栏允许摄像头权限以开启左右分屏动作对比。画面仅在本地实时显示，绝不上传网络。',
+    webcamUnavailableTitle: '未检测到本地摄像头',
+    webcamUnavailableDesc:
+      '请连接摄像头或关闭占用摄像头的其他应用后点击重试，也可继续正常使用镜像扒舞台。',
+    exportAbWavShort: '导出 A-B 音频',
+    practiceLogBtn: '练习记录',
+    practiceLogTitle: '练习时长日志 & 速度掌握追踪',
+    practiceLogDesc:
+      '全部数据自动保存在本地浏览器，实时记录练习时长、完成循环次数与每个段落已攻克的最高速度。',
+    practiceStatTime: '累计练习时长',
+    practiceStatLoops: '完成循环遍数',
+    practiceStatPeak: '最高攻克倍速',
+    practiceStatMastered: '已达原速段落',
+    practiceSectionsHeading: '各段落速度掌握度',
+    practiceHistoryHeading: '近期练习流水',
+    practiceEmpty: '按 Space 开始练习，完成 A-B 循环与最高倍速将自动记录在此。',
+    practiceExportCsv: '导出记录 (.csv)',
+    practiceReset: '清空记录',
+    toastLogExported: '已导出练习记录 (.csv)',
+    toastLogReset: '已清空本地练习记录',
 
     mirrorFlip: '镜像翻转',
     zoomLabel: '缩放',
@@ -285,7 +381,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     },
     stepPrevFrame: '上一帧',
     stepNextFrame: '下一帧',
-    snapshotFrame: '截取动作帧',
+    snapshotFrame: '截帧',
     dropHint: '拖入任意本地 MP4 / WebM / MOV / MP3 / WAV — 全程浏览器内存处理',
 
     play: '播放',
@@ -372,6 +468,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     shortcutsItems: [
       ['Space', '播放 / 暂停（开启预备拍时自动 4 拍倒数）'],
       ['M', '一键切换水平镜像翻转'],
+      ['W', '开关本地摄像头左右分屏动作对比'],
       ['A / B', '将当前位置设为循环 A 点 / B 点'],
       ['L / X', '开关 A-B 循环 / 清除 A-B 区间'],
       ['R', '立即跳回 A 点（或曲目开头）'],

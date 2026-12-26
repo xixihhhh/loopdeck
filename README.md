@@ -23,6 +23,10 @@ Zero cloud upload · Unlimited local tracks · Free MIT alternative to Moises.ai
 
 ---
 
+### Interactive Demo — Dance Mirror (`M`), 4-Fader Stem Mix & Speed Ramp (`0.70× → 1.00×`)
+
+![LoopDeck v0.2.0 Live Interactive Demo](./docs/assets/demo.gif)
+
 ![LoopDeck Studio Obsidian — Dance Mirror, 4-Fader Stem Mixer, Step-Up Tempo Trainer & High-DPI A-B Waveform](./docs/assets/studio-obsidian.png)
 
 ## Why LoopDeck?
@@ -33,21 +37,23 @@ Dancers, choreographers, singers, guitarists, and drummers spend hours looping t
 
 | Capability | LoopDeck (MIT) | Moises.ai ($48–$300/yr) | Paid Dance Mirror Apps |
 | :--- | :---: | :---: | :---: |
-| **100% Offline / Zero Cloud Upload** | Yes (Browser RAM + CLI) | Cloud upload required | Partial |
+| **100% Offline PWA / Zero Cloud Upload** | Yes (Installable PWA + `sw.js` + CLI) | Cloud upload required | Partial |
 | **Unlimited Local Video & Audio Files** | Unlimited | Free tier capped | Varies |
-| **60fps Dance Mirror + 3.0× Zoom & Pan Lock** | Built-in (`M`, `[` / `]`) | No video mirror | Video only (no stems) |
+| **60fps Dance Mirror + Side-by-Side Webcam (`W`)** | Built-in (`M`, `W`, `[` / `]`, 3.0×) | No video mirror | Video only (no stems) |
 | **Real-Time 4-Fader Stem & Mid-Side EQ Mixer** | 4-Stem Sync + Zero-Wait DSP | Cloud stems only | None |
 | **Auto Step-Up Tempo Ramp + Pitch Lock** | Built-in (`0.25×–1.50×`) | Paid tier | Basic speed only |
+| **Export Trimmed A-B Practice Loop WAV (Stems + Speed)** | Built-in OLA time-stretch `.wav` | Paid tier | None |
+| **Practice Session Log & Tempo Mastery Tracker** | Built-in `localStorage` + CSV | None | None |
 | **4-Beat Count-In Pre-Roll & Tap Tempo** | Built-in (`C`, `T`) | Paid tier | Rare |
-| **Color-Coded Sections + WAV/JSON/MD/CSV Export** | Built-in | Proprietary lock-in | None |
 | **Bilingual EN / 简体中文 + Obsidian / Alabaster** | Built-in | Partial | Partial |
 
 ---
 
 ## Core Features
 
-### 1. 60fps Dance Mirror & Region Zoom/Pan Lock
+### 1. 60fps Dance Mirror, Region Zoom & Local Side-by-Side Webcam Compare (`W`)
 - **Horizontal Mirror Flip (`M`)** with unmistakable hardware orientation indicator (`L ⇄ R`).
+- **Local Side-by-Side Webcam Mirror Compare (`W`)**: Optional 100% local `getUserMedia` camera pane mirrored side-by-side next to the choreography video to check posture & isolations in real time (zero cloud upload, graceful permission/no-camera state).
 - **Smooth Zoom (`1.0×–3.0×`) + Drag-to-Pan + Pan Lock** to lock onto footwork, hand isolations, or a guitar fretboard.
 - **Alignment Overlays**: cycle between Center Axis, 3×3 Grid, Floor Target, and Off.
 - **Frame-by-Frame Stepping (`[` / `]`)** and **Pose Snapshot PNG** export.
@@ -65,7 +71,10 @@ Dancers, choreographers, singers, guitarists, and drummers spend hours looping t
 - Real decoded audio peak waveform with beat-grid bar numbers and draggable **`A` / `B`** machined handles.
 - **Color-Coded Sections** (`Intro`, `Verse`, `Pre-Chorus`, `Chorus`, `Dance Break`, `Bridge`) saved automatically per track in `localStorage`.
 - **4-Beat Pre-Roll Count-In Metronome (`C` / `K` / `T`)** with synthesized studio woodblock clicks and live BPM tap-tempo detector.
-- **Multi-Format Local Exports**: render your custom A-B stem mixdown to **16-bit PCM `.wav`**, back up/restore **`.json`** sessions, or export **`.md`** practice cue sheets and **`.csv`** section tables.
+- **Export Trimmed A-B Practice Loop WAV (with Stems + Speed)**: Renders the exact selected A–B loop section with your live 4-fader stem mix AND current speed/Pitch Lock settings (Hann-windowed OLA time-stretch) directly into a downloadable local 16-bit PCM `.wav` practice track.
+- **Practice Session Log & Tempo Mastery Tracker**: Persists practice minutes, completed A–B loops, and highest mastered speed per track & section in `localStorage`, with per-section mastery badges and CSV export.
+- **Installable Offline PWA**: Click **Install Offline App** in the header to install LoopDeck locally with a cache-first Service Worker (`sw.js`).
+- **Multi-Format Local Exports**: Back up/restore **`.json`** sessions, or export **`.md`** practice cue sheets and **`.csv`** section tables.
 
 ### 5. Instant 1-Click Built-in Procedural 4-Stem Demo
 Open the [Live Offline Web Studio](https://xixihhhh.github.io/loopdeck/) and press **Space** — LoopDeck synthesizes two real 4-stem musical grooves (`Urban 120` & `Pocket 96`) paired with a 60fps geometric choreography stage so you can test Mirror Flip, 4-fader stem solo/mute, 4-beat count-in, and step-up loops immediately with zero files required.
@@ -108,6 +117,7 @@ npx loopdeck doctor
 | :--- | :--- |
 | `Space` | Play / Pause (runs 4-beat pre-roll count-in when enabled) |
 | `M` | Toggle Horizontal Dance Mirror Flip (`L ⇄ R`) |
+| `W` | Toggle Local Side-by-Side Webcam Mirror Compare |
 | `A` / `B` | Set Loop Point A / Point B at playhead |
 | `L` / `X` | Toggle A-B Loop / Clear A-B Loop |
 | `R` | Jump playhead back to Point A |
@@ -132,7 +142,7 @@ npm install
 npm run dev        # Vite dev server
 npm run typecheck  # Strict TypeScript check (Web Studio + CLI)
 npm run build      # Builds static studio into docs/ and CLI into dist/cli.js
-npm test           # Runs 45+ Vitest unit & CLI integration tests
+npm test           # Runs 52 Vitest unit & CLI integration tests
 ```
 
 ## License

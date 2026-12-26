@@ -358,12 +358,12 @@ select {
 
 .stage-toolbar {
   height: 38px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   background: var(--surface-raised);
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -372,7 +372,7 @@ select {
 .toolbar-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -1416,4 +1416,277 @@ select {
   .offline-pill {
     display: none;
   }
+}
+
+
+/* ==========================================================================
+   v0.2.0 Additions: PWA Install, Local Side-by-Side Webcam Compare (W),
+   A-B WAV Export & Practice Session Log / Tempo Mastery Tracker
+   ========================================================================== */
+
+.pwa-guide-box {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 300px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  z-index: 75;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pwa-guide-box.open {
+  display: flex;
+}
+
+.pwa-guide-box strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.pwa-guide-box p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+/* Side-by-Side Local Webcam Mirror Split inside Stage Viewport */
+.stage-viewport-wrap.is-webcam-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1px;
+  background: var(--border);
+}
+
+.stage-choreo-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--well);
+  overflow: hidden;
+}
+
+.webcam-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #08080a;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+[data-theme='alabaster'] .webcam-pane {
+  background: #e5e2d9;
+}
+
+.stage-viewport-wrap.is-webcam-split .webcam-pane {
+  display: flex;
+}
+
+.webcam-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.webcam-video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.webcam-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 4;
+}
+
+.webcam-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 5px;
+  background: rgba(17, 17, 20, 0.84);
+  border: 1px solid var(--border-strong);
+  color: #f4f4f5;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.webcam-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.webcam-axis-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  border-left: 1px dashed rgba(249, 115, 22, 0.45);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.webcam-fallback {
+  max-width: 290px;
+  padding: 18px 20px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 4;
+}
+
+.webcam-fallback h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.webcam-fallback p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.webcam-fallback-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Section Mastery Badge & Practice Log Modal */
+.section-mastery-chip {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--emerald-soft);
+  border: 1px solid rgba(34, 197, 94, 0.42);
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.mastery-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mastery-kpi {
+  padding: 9px 10px;
+  border-radius: 5px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mastery-kpi span {
+  font-size: 10px;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mastery-kpi strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.mastery-kpi strong.accent {
+  color: var(--orange);
+}
+
+.mastery-kpi strong.emerald {
+  color: var(--emerald);
+}
+
+.mastery-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mastery-sec-row {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mastery-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.mastery-bar-track {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.mastery-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--orange);
+}
+
+.mastery-bar-fill.is-full {
+  background: var(--emerald);
+}
+
+.mastery-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.mastery-history-row {
+  padding: 6px 9px;
+  border-radius: 4px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
 }

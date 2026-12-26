@@ -76,12 +76,28 @@ import {
 } from './engine/video-stage.js';
 import {
   DEMO_TRACKS,
-  encodeWavPcm16,
   generateProceduralDemoStems,
   mixStemsToStereo,
   type DemoTrackId,
   type GeneratedDemoStems,
 } from './engine/demo-track.js';
+import { renderTrimmedLoopWav } from './engine/loop-exporter.js';
+import {
+  exportPracticeLogCsv,
+  formatPracticeDuration,
+  getTrackMasterySummary,
+  loadPracticeLog,
+  recordPracticeLoop,
+  recordPracticeSeconds,
+  resetPracticeLog,
+  savePracticeLog,
+  type PracticeLogState,
+} from './engine/practice-log.js';
+import {
+  createInitialWebcamState,
+  resolveWebcamErrorStatus,
+  type WebcamCompareState,
+} from './engine/webcam-compare.js';
 import {
   canvasXToTime,
   getWaveformViewWindow,
@@ -89,6 +105,11 @@ import {
   timeToCanvasX,
 } from './ui/waveform-canvas.js';
 import { TRANSLATIONS } from './i18n/translations.js';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 interface AppState {
   locale: Locale;
@@ -117,6 +138,12 @@ interface AppState {
   queueModalOpen: boolean;
   shortcutsModalOpen: boolean;
   sectionModalOpen: boolean;
+  practiceLogModalOpen: boolean;
+  pwaGuideOpen: boolean;
+  pwaInstalled: boolean;
+  pwaStandalone: boolean;
+  webcam: WebcamCompareState;
+  practiceLog: PracticeLogState;
   activePreset: MixerPresetId | null;
   tapTimestamps: number[];
   lastClickTotalBeat: number;
@@ -164,7 +191,12 @@ class LoopDeckApp {
   private hasVideoFrame = false;
   private demoCache = new Map<DemoTrackId, GeneratedDemoStems>();
   private activeStemsPcm: Record<StemId, Float32Array> | null = null;
+  private activeMediaStereoPcm: { left: Float32Array; right: Float32Array; sampleRate: number } | null = null;
   private activeSampleRate = 22050;
+  private webcamStream: MediaStream | null = null;
+  private deferredPwaPrompt: BeforeInstallPromptEvent | null = null;
+  private practiceAccumSec = 0;
+  private lastPracticeFlushMs = 0;
 
   private stageCanvas: HTMLCanvasElement | null = null;
   private waveCanvas: HTMLCanvasElement | null = null;
@@ -278,6 +310,14 @@ class LoopDeckApp {
       queueModalOpen: false,
       shortcutsModalOpen: false,
       sectionModalOpen: false,
+      practiceLogModalOpen: false,
+      pwaGuideOpen: false,
+      pwaInstalled: false,
+      pwaStandalone:
+        Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true,
+      webcam: createInitialWebcamState(),
+      practiceLog: loadPracticeLog(),
       activePreset: 'full',
       tapTimestamps: [],
       lastClickTotalBeat: -1,
@@ -411,6 +451,23 @@ class LoopDeckApp {
         this.state.exportMenuOpen = false;
         document.getElementById('export-menu')?.classList.remove('open');
       }
+      if (this.state.pwaGuideOpen && !target?.closest('#pwa-install-anchor')) {
+        this.state.pwaGuideOpen = false;
+        document.getElementById('pwa-guide-box')?.classList.remove('open');
+      }
+    });
+
+    // Capture PWA install prompt for Install Offline App button
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPwaPrompt = e as BeforeInstallPromptEvent;
+      this.syncUi();
+    });
+    window.addEventListener('appinstalled', () => {
+      this.deferredPwaPrompt = null;
+      this.state.pwaInstalled = true;
+      this.state.pwaGuideOpen = false;
+      this.syncUi();
     });
 
     // Global keyboard shortcuts
@@ -431,6 +488,8 @@ class LoopDeckApp {
         this.state.queueModalOpen = false;
         this.state.shortcutsModalOpen = false;
         this.state.sectionModalOpen = false;
+        this.state.practiceLogModalOpen = false;
+        this.state.pwaGuideOpen = false;
         this.syncModals();
         return;
       }
@@ -448,6 +507,9 @@ class LoopDeckApp {
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         this.toggleMirror();
+      } else if (e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        void this.toggleWebcamCompare();
       } else if (e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         this.setPointAHere();
@@ -692,6 +754,7 @@ class LoopDeckApp {
   }
 
   private pausePlayback(): void {
+    this.flushPracticeSeconds();
     this.clearCountIn();
     if (this.audio.getMode() === 'stems') {
       this.state.currentTimeSec = this.audio.getStemCurrentTime();
@@ -721,6 +784,21 @@ class LoopDeckApp {
 
   private handleLoopWrap(): void {
     const loopA = this.state.loop.pointA ?? 0;
+    const loopB = this.state.loop.pointB ?? this.state.durationSec;
+    const track = this.getActiveTrack();
+    const activeSec = findSectionAtTime(this.state.sections, (loopA + loopB) / 2);
+
+    // Record completed loop & mastered speed in persisted Practice Log
+    this.flushPracticeSeconds();
+    this.state.practiceLog = recordPracticeLoop(this.state.practiceLog, {
+      trackId: track.id,
+      trackTitle: track.title,
+      sectionId: activeSec?.id ?? null,
+      sectionLabel: activeSec?.label ?? 'A-B Loop',
+      speed: this.state.speed,
+      loopDurationSec: Math.max(0.5, (loopB - loopA) / Math.max(0.25, this.state.speed)),
+    });
+    savePracticeLog(this.state.practiceLog);
 
     // Advance Step-Up Tempo Trainer if active
     if (this.state.stepUp.config.enabled) {
@@ -738,9 +816,129 @@ class LoopDeckApp {
         this.showToast(this.t.toastStepUpMastered);
       }
       this.syncUi();
+    } else {
+      this.syncUi();
     }
 
     this.seekTo(loopA);
+  }
+
+  private flushPracticeSeconds(): void {
+    if (this.practiceAccumSec < 0.25) return;
+    const track = this.getActiveTrack();
+    const activeSec = findSectionAtTime(this.state.sections, this.state.currentTimeSec);
+    this.state.practiceLog = recordPracticeSeconds(this.state.practiceLog, {
+      trackId: track.id,
+      trackTitle: track.title,
+      sectionId: activeSec?.id ?? null,
+      sectionLabel: activeSec?.label ?? null,
+      deltaSec: this.practiceAccumSec,
+      speed: this.state.speed,
+    });
+    this.practiceAccumSec = 0;
+    savePracticeLog(this.state.practiceLog);
+  }
+
+  // --- Local Side-by-Side Webcam Mirror Compare (W) ---
+
+  private stopWebcamStream(): void {
+    if (this.webcamStream) {
+      for (const t of this.webcamStream.getTracks()) {
+        t.stop();
+      }
+      this.webcamStream = null;
+    }
+    const vid = document.getElementById('webcam-video') as HTMLVideoElement | null;
+    if (vid) {
+      vid.srcObject = null;
+    }
+  }
+
+  private async toggleWebcamCompare(): Promise<void> {
+    if (this.state.webcam.enabled) {
+      this.stopWebcamStream();
+      this.state.webcam = {
+        ...this.state.webcam,
+        enabled: false,
+        status: 'off',
+        errorCode: null,
+      };
+      this.syncUi();
+      return;
+    }
+    await this.startWebcamCompare();
+  }
+
+  private async startWebcamCompare(): Promise<void> {
+    this.stopWebcamStream();
+    this.state.webcam = {
+      ...this.state.webcam,
+      enabled: true,
+      status: 'requesting',
+      errorCode: null,
+    };
+    this.syncUi();
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function'
+    ) {
+      this.state.webcam = {
+        ...this.state.webcam,
+        enabled: true,
+        status: 'unavailable',
+        errorCode: 'MediaDevicesUnavailable',
+      };
+      this.syncUi();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+
+      if (!this.state.webcam.enabled) {
+        for (const t of stream.getTracks()) t.stop();
+        return;
+      }
+
+      this.webcamStream = stream;
+      this.state.webcam = {
+        ...this.state.webcam,
+        enabled: true,
+        status: 'active',
+        errorCode: null,
+      };
+      this.attachWebcamVideoElement();
+      this.syncUi();
+    } catch (err) {
+      const resolved = resolveWebcamErrorStatus(err);
+      this.state.webcam = {
+        ...this.state.webcam,
+        enabled: true,
+        status: resolved.status,
+        errorCode: resolved.code,
+      };
+      this.syncUi();
+    }
+  }
+
+  private attachWebcamVideoElement(): void {
+    const vid = document.getElementById('webcam-video') as HTMLVideoElement | null;
+    if (!vid || !this.webcamStream) return;
+    if (vid.srcObject !== this.webcamStream) {
+      vid.srcObject = this.webcamStream;
+    }
+    void vid.play().catch(() => {
+      // autoplay handled gracefully
+    });
   }
 
   // --- Track & Media Loading ---
@@ -820,7 +1018,14 @@ class LoopDeckApp {
       const ab = await resp.arrayBuffer();
       const ctx = this.audio.ensureContext();
       const decoded = await ctx.decodeAudioData(ab.slice(0));
-      this.state.waveformPeaks = extractWaveformPeaks(decoded.getChannelData(0), 480);
+      const ch0 = decoded.getChannelData(0);
+      const ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : ch0;
+      this.activeMediaStereoPcm = {
+        left: new Float32Array(ch0),
+        right: new Float32Array(ch1),
+        sampleRate: decoded.sampleRate,
+      };
+      this.state.waveformPeaks = extractWaveformPeaks(ch0, 480);
     } catch {
       // Synthesize smooth fallback envelope if container audio codec cannot decode directly
       const fallback = new Float32Array(420);
@@ -1068,30 +1273,43 @@ class LoopDeckApp {
   }
 
   private exportAbMixdownWav(): void {
-    if (!this.activeStemsPcm) {
-      this.showToast(this.t.toastWavUnavailable);
-      return;
-    }
-    const effective = computeEffectiveChannelGains(this.state.mixer.channels);
-    const startSec = isLoopReady(this.state.loop) && this.state.loop.pointA !== null ? this.state.loop.pointA : 0;
+    const startSec =
+      isLoopReady(this.state.loop) && this.state.loop.pointA !== null ? this.state.loop.pointA : 0;
     const endSec =
       isLoopReady(this.state.loop) && this.state.loop.pointB !== null
         ? this.state.loop.pointB
         : this.state.durationSec;
-    const { left, right } = mixStemsToStereo(
-      this.activeStemsPcm,
-      effective,
-      Math.floor(startSec * this.activeSampleRate),
-      Math.floor(endSec * this.activeSampleRate)
-    );
-    const wavBytes = encodeWavPcm16(left, right, this.activeSampleRate);
-    const safeBytes = new Uint8Array(wavBytes.byteLength);
-    safeBytes.set(wavBytes);
+
+    if (!this.activeStemsPcm && !this.activeMediaStereoPcm) {
+      this.showToast(this.t.toastWavUnavailable);
+      return;
+    }
+
+    const effective = computeEffectiveChannelGains(this.state.mixer.channels);
+    const rendered = renderTrimmedLoopWav({
+      trackId: this.state.activeTrackId,
+      sampleRate: this.activeStemsPcm
+        ? this.activeSampleRate
+        : this.activeMediaStereoPcm!.sampleRate,
+      startSec,
+      endSec,
+      speed: this.state.speed,
+      preservesPitch: this.state.preservesPitch,
+      masterVolume: this.state.mixer.masterVolume,
+      stems: this.activeStemsPcm ?? undefined,
+      effectiveGains: this.activeStemsPcm ? effective : undefined,
+      sourceStereo: this.activeStemsPcm ? undefined : this.activeMediaStereoPcm ?? undefined,
+    });
+
+    const safeBytes = new Uint8Array(rendered.wavBytes.byteLength);
+    safeBytes.set(rendered.wavBytes);
     this.downloadBlob(
       new Blob([safeBytes], { type: 'audio/wav' }),
-      `${this.state.activeTrackId}-ab-mix.wav`
+      rendered.suggestedFileName
     );
-    this.showToast(this.t.toastWavExported);
+    this.showToast(
+      `${this.t.toastWavExported} (${this.state.speed.toFixed(2)}× · ${rendered.durationSec.toFixed(1)}s)`
+    );
   }
 
   private exportCueMd(): void {
@@ -1243,6 +1461,27 @@ class LoopDeckApp {
               </div>
             </div>
 
+            <button id="btn-practice-log" class="hw-btn hw-btn-sm" type="button">
+              <span class="led led-emerald"></span>
+              ${t.practiceLogBtn}
+              <span id="badge-log-loops" class="kbd-hint mono">0</span>
+            </button>
+
+            ${
+              !this.state.pwaStandalone
+                ? `
+            <div class="dropdown-anchor" id="pwa-install-anchor">
+              <button id="btn-install-pwa" class="hw-btn hw-btn-sm" type="button">
+                ${this.state.pwaInstalled ? t.installedAppBtn : t.installAppBtn}
+              </button>
+              <div id="pwa-guide-box" class="pwa-guide-box">
+                <strong>${t.installGuideTitle}</strong>
+                <p>${t.installGuideBody}</p>
+              </div>
+            </div>`
+                : ''
+            }
+
             <button id="btn-shortcuts" class="hw-btn hw-btn-sm" type="button">${t.shortcutsBtn} <span class="kbd-hint">?</span></button>
             <button id="btn-theme" class="hw-btn hw-btn-sm" type="button">${this.state.theme === 'obsidian' ? t.themeAlabaster : t.themeObsidian}</button>
             <button id="btn-locale" class="hw-btn hw-btn-sm mono" type="button">${this.state.locale === 'en' ? '中文' : 'EN'}</button>
@@ -1259,10 +1498,15 @@ class LoopDeckApp {
                   ${t.mirrorFlip}
                   <span class="kbd-hint">M</span>
                 </button>
+                <button id="btn-webcam" class="hw-btn hw-btn-sm" type="button">
+                  <span class="led" id="led-webcam"></span>
+                  ${t.webcamCompareBtn}
+                  <span class="kbd-hint">W</span>
+                </button>
                 <div class="toolbar-divider"></div>
                 <span style="font-size:11px;color:var(--ink-secondary);font-weight:600">${t.zoomLabel}</span>
-                <input id="range-zoom" class="hw-range" style="width:76px;flex:none" type="range" min="1" max="3" step="0.05" value="${this.state.videoTransform.zoom}" />
-                <span id="val-zoom" class="mono" style="font-size:11px;min-width:34px;color:var(--orange)">${this.state.videoTransform.zoom.toFixed(1)}×</span>
+                <input id="range-zoom" class="hw-range" style="width:52px;flex:none" type="range" min="1" max="3" step="0.05" value="${this.state.videoTransform.zoom}" />
+                <span id="val-zoom" class="mono" style="font-size:11px;min-width:30px;color:var(--orange)">${this.state.videoTransform.zoom.toFixed(1)}×</span>
                 <button class="hw-btn hw-btn-xs mono" data-zoom="1" type="button">1×</button>
                 <button class="hw-btn hw-btn-xs mono" data-zoom="1.5" type="button">1.5×</button>
                 <button class="hw-btn hw-btn-xs mono" data-zoom="2.2" type="button">2.2×</button>
@@ -1270,16 +1514,40 @@ class LoopDeckApp {
                 <button id="btn-reset-view" class="hw-btn hw-btn-xs" type="button">${t.resetView}</button>
               </div>
               <div class="toolbar-group">
-                <button id="btn-grid" class="hw-btn hw-btn-xs" type="button">${t.gridLabel}: <strong id="val-grid">${t.gridModes[this.state.videoTransform.grid]}</strong></button>
+                <button id="btn-grid" class="hw-btn hw-btn-xs" type="button"><strong id="val-grid">${t.gridModes[this.state.videoTransform.grid]}</strong></button>
                 <button id="btn-frame-prev" class="hw-btn hw-btn-xs mono" type="button">${t.stepPrevFrame} <span class="kbd-hint">[</span></button>
                 <button id="btn-frame-next" class="hw-btn hw-btn-xs mono" type="button">${t.stepNextFrame} <span class="kbd-hint">]</span></button>
                 <button id="btn-snap-png" class="hw-btn hw-btn-xs" type="button">${t.snapshotFrame}</button>
               </div>
             </div>
 
-            <div class="stage-viewport-wrap">
-              <canvas id="stage-canvas" class="stage-canvas"></canvas>
-              <div class="stage-drop-hint">${t.dropHint}</div>
+            <div id="stage-viewport-wrap" class="stage-viewport-wrap">
+              <div class="stage-choreo-pane">
+                <canvas id="stage-canvas" class="stage-canvas"></canvas>
+                <div class="stage-drop-hint">${t.dropHint}</div>
+              </div>
+              <div id="webcam-pane" class="webcam-pane" aria-label="${t.webcamCompareBtn}">
+                <video id="webcam-video" class="webcam-video is-mirrored" autoplay playsinline muted></video>
+                <div class="webcam-axis-line" aria-hidden="true"></div>
+                <div class="webcam-hud-top">
+                  <span class="webcam-badge mono">
+                    <span class="led" id="led-webcam-live"></span>
+                    ${t.webcamBadge}
+                  </span>
+                  <div class="webcam-hud-actions">
+                    <button id="btn-webcam-flip" class="hw-btn hw-btn-xs" type="button">${t.webcamMirrorBtn}</button>
+                    <button id="btn-webcam-close" class="hw-btn hw-btn-xs" type="button">${t.webcamCloseBtn}</button>
+                  </div>
+                </div>
+                <div id="webcam-fallback" class="webcam-fallback" style="display:none">
+                  <h4 id="webcam-fallback-title"></h4>
+                  <p id="webcam-fallback-desc"></p>
+                  <div class="webcam-fallback-actions">
+                    <button id="btn-webcam-retry" class="hw-btn hw-btn-sm hw-btn-orange" type="button">${t.webcamRetryBtn}</button>
+                    <button id="btn-webcam-hide" class="hw-btn hw-btn-sm" type="button">${t.webcamCloseBtn}</button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="transport-bar">
@@ -1492,6 +1760,7 @@ class LoopDeckApp {
                 <button class="hw-btn hw-btn-xs mono" data-wzoom="1" type="button">1×</button>
                 <button class="hw-btn hw-btn-xs mono" data-wzoom="2" type="button">2×</button>
                 <button class="hw-btn hw-btn-xs mono" data-wzoom="4" type="button">4×</button>
+                <button id="btn-export-ab-wav" class="hw-btn hw-btn-sm" type="button">${t.exportAbWavShort}</button>
                 <button id="btn-add-section" class="hw-btn hw-btn-sm hw-btn-active" type="button">${t.addSection} <span class="kbd-hint">S</span></button>
               </div>
             </div>
@@ -1592,6 +1861,22 @@ class LoopDeckApp {
         </div>
       </div>
 
+      <!-- PRACTICE LOG & TEMPO MASTERY TRACKER MODAL -->
+      <div id="modal-practice-log" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2>${t.practiceLogTitle}</h2>
+            <button class="hw-btn hw-btn-xs" data-close-modal type="button">${t.close}</button>
+          </div>
+          <p style="margin:0;color:var(--ink-secondary);font-size:12px">${t.practiceLogDesc}</p>
+          <div id="practice-log-body"></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px">
+            <button id="btn-log-reset" class="hw-btn hw-btn-sm" type="button">${t.practiceReset}</button>
+            <button id="btn-log-export-csv" class="hw-btn hw-btn-sm hw-btn-orange" type="button">${t.practiceExportCsv}</button>
+          </div>
+        </div>
+      </div>
+
       <div id="deck-toast" class="toast-pill" role="status" aria-live="polite"></div>
     `;
 
@@ -1643,6 +1928,41 @@ class LoopDeckApp {
       this.syncModals();
     });
 
+    document.getElementById('btn-practice-log')?.addEventListener('click', () => {
+      this.flushPracticeSeconds();
+      this.state.practiceLogModalOpen = true;
+      this.syncModals();
+    });
+
+    document.getElementById('btn-install-pwa')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (this.deferredPwaPrompt) {
+        await this.deferredPwaPrompt.prompt();
+        const choice = await this.deferredPwaPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          this.state.pwaInstalled = true;
+        }
+        this.deferredPwaPrompt = null;
+        this.syncUi();
+      } else {
+        this.state.pwaGuideOpen = !this.state.pwaGuideOpen;
+        document.getElementById('pwa-guide-box')?.classList.toggle('open', this.state.pwaGuideOpen);
+      }
+    });
+
+    document.getElementById('btn-log-export-csv')?.addEventListener('click', () => {
+      const csv = exportPracticeLogCsv(this.state.practiceLog);
+      this.downloadBlob(new Blob([csv], { type: 'text/csv' }), 'loopdeck-practice-log.csv');
+      this.showToast(this.t.toastLogExported);
+    });
+
+    document.getElementById('btn-log-reset')?.addEventListener('click', () => {
+      this.state.practiceLog = resetPracticeLog();
+      this.syncUi();
+      this.syncModals();
+      this.showToast(this.t.toastLogReset);
+    });
+
     document.getElementById('btn-theme')?.addEventListener('click', () => {
       this.state.theme = this.state.theme === 'obsidian' ? 'alabaster' : 'obsidian';
       document.documentElement.setAttribute('data-theme', this.state.theme);
@@ -1678,6 +1998,22 @@ class LoopDeckApp {
 
     // Stage toolbar controls
     document.getElementById('btn-mirror')?.addEventListener('click', () => this.toggleMirror());
+    document.getElementById('btn-webcam')?.addEventListener('click', () => {
+      void this.toggleWebcamCompare();
+    });
+    document.getElementById('btn-webcam-flip')?.addEventListener('click', () => {
+      this.state.webcam.mirrored = !this.state.webcam.mirrored;
+      this.syncUi();
+    });
+    document.getElementById('btn-webcam-close')?.addEventListener('click', () => {
+      if (this.state.webcam.enabled) void this.toggleWebcamCompare();
+    });
+    document.getElementById('btn-webcam-hide')?.addEventListener('click', () => {
+      if (this.state.webcam.enabled) void this.toggleWebcamCompare();
+    });
+    document.getElementById('btn-webcam-retry')?.addEventListener('click', () => {
+      void this.startWebcamCompare();
+    });
 
     const zoomRange = document.getElementById('range-zoom') as HTMLInputElement | null;
     zoomRange?.addEventListener('input', () => {
@@ -1979,6 +2315,9 @@ class LoopDeckApp {
         this.syncUi();
       });
     });
+    document.getElementById('btn-export-ab-wav')?.addEventListener('click', () => {
+      this.exportAbMixdownWav();
+    });
     document.getElementById('btn-add-section')?.addEventListener('click', () => {
       this.openAddSectionModal();
     });
@@ -1992,17 +2331,19 @@ class LoopDeckApp {
         this.state.queueModalOpen = false;
         this.state.shortcutsModalOpen = false;
         this.state.sectionModalOpen = false;
+        this.state.practiceLogModalOpen = false;
         this.syncModals();
       });
     });
 
-    ['modal-queue', 'modal-shortcuts', 'modal-section'].forEach((id) => {
+    ['modal-queue', 'modal-shortcuts', 'modal-section', 'modal-practice-log'].forEach((id) => {
       const el = document.getElementById(id);
       el?.addEventListener('click', (e) => {
         if (e.target === el) {
           this.state.queueModalOpen = false;
           this.state.shortcutsModalOpen = false;
           this.state.sectionModalOpen = false;
+          this.state.practiceLogModalOpen = false;
           this.syncModals();
         }
       });
@@ -2137,6 +2478,51 @@ class LoopDeckApp {
     // Stage toolbar state
     document.getElementById('btn-mirror')?.classList.toggle('hw-btn-active', this.state.videoTransform.mirrored);
     document.getElementById('led-mirror')?.classList.toggle('led-orange', this.state.videoTransform.mirrored);
+    document.getElementById('btn-webcam')?.classList.toggle('hw-btn-active', this.state.webcam.enabled);
+    document.getElementById('led-webcam')?.classList.toggle('led-emerald', this.state.webcam.status === 'active');
+    document.getElementById('led-webcam')?.classList.toggle('led-orange', this.state.webcam.enabled && this.state.webcam.status !== 'active');
+    document.getElementById('stage-viewport-wrap')?.classList.toggle('is-webcam-split', this.state.webcam.enabled);
+
+    const webcamVid = document.getElementById('webcam-video') as HTMLVideoElement | null;
+    if (webcamVid) {
+      webcamVid.classList.toggle('is-mirrored', this.state.webcam.mirrored);
+      webcamVid.style.display = this.state.webcam.status === 'active' ? 'block' : 'none';
+    }
+    const camLiveLed = document.getElementById('led-webcam-live');
+    camLiveLed?.classList.toggle('led-emerald', this.state.webcam.status === 'active');
+    camLiveLed?.classList.toggle('led-vermilion', this.state.webcam.status === 'denied' || this.state.webcam.status === 'unavailable' || this.state.webcam.status === 'error');
+    const camFallback = document.getElementById('webcam-fallback');
+    if (camFallback) {
+      const showFallback = this.state.webcam.enabled && this.state.webcam.status !== 'active';
+      camFallback.style.display = showFallback ? 'flex' : 'none';
+      const titleEl = document.getElementById('webcam-fallback-title');
+      const descEl = document.getElementById('webcam-fallback-desc');
+      if (titleEl && descEl) {
+        if (this.state.webcam.status === 'requesting') {
+          titleEl.textContent = t.webcamRequesting;
+          descEl.textContent = t.webcamDeniedDesc;
+        } else if (this.state.webcam.status === 'denied') {
+          titleEl.textContent = t.webcamDeniedTitle;
+          descEl.textContent = t.webcamDeniedDesc;
+        } else {
+          titleEl.textContent = t.webcamUnavailableTitle;
+          descEl.textContent = t.webcamUnavailableDesc;
+        }
+      }
+    }
+    if (this.state.webcam.status === 'active') {
+      this.attachWebcamVideoElement();
+    }
+
+    const logBadge = document.getElementById('badge-log-loops');
+    if (logBadge) {
+      logBadge.textContent = String(this.state.practiceLog.totalLoops);
+    }
+    const pwaBtn = document.getElementById('btn-install-pwa');
+    if (pwaBtn) {
+      pwaBtn.textContent = this.state.pwaInstalled ? t.installedAppBtn : t.installAppBtn;
+      pwaBtn.classList.toggle('hw-btn-emerald', this.state.pwaInstalled);
+    }
     const zoomInput = document.getElementById('range-zoom') as HTMLInputElement | null;
     if (zoomInput) zoomInput.value = String(this.state.videoTransform.zoom);
     const zoomVal = document.getElementById('val-zoom');
@@ -2290,10 +2676,13 @@ class LoopDeckApp {
     if (!strip) return;
     const activeSec = findSectionAtTime(this.state.sections, this.state.currentTimeSec);
 
+    const trackRec = this.state.practiceLog.tracks[this.state.activeTrackId];
+
     strip.innerHTML = this.state.sections
       .map((sec) => {
         const color = SECTION_COLORS[sec.kind];
         const isActive = activeSec?.id === sec.id;
+        const mastery = trackRec?.sections[sec.id];
         return `
           <div class="section-card ${isActive ? 'active' : ''}" data-section-id="${sec.id}" style="border-top-color:${color}">
             <div class="section-card-head">
@@ -2305,7 +2694,14 @@ class LoopDeckApp {
             </div>
             <div class="section-card-note">${escapeHtml(sec.note ?? this.t.sectionKinds[sec.kind])}</div>
             <div class="section-card-foot">
-              <span class="section-speed-chip mono">${sec.targetSpeed ? `${sec.targetSpeed.toFixed(2)}×` : this.t.loopSection}</span>
+              <div style="display:flex;align-items:center;gap:5px">
+                <span class="section-speed-chip mono">${sec.targetSpeed ? `${sec.targetSpeed.toFixed(2)}×` : this.t.loopSection}</span>
+                ${
+                  mastery && mastery.highestSpeed > 0
+                    ? `<span class="section-mastery-chip mono">★ ${mastery.highestSpeed.toFixed(2)}× · ${mastery.loopsCompleted}L</span>`
+                    : ''
+                }
+              </div>
               <button class="section-icon-btn" data-delete-section="${sec.id}" title="${this.t.deleteSection}" type="button">×</button>
             </div>
           </div>
@@ -2339,6 +2735,13 @@ class LoopDeckApp {
       .getElementById('modal-shortcuts')
       ?.classList.toggle('open', this.state.shortcutsModalOpen);
     document.getElementById('modal-section')?.classList.toggle('open', this.state.sectionModalOpen);
+    document
+      .getElementById('modal-practice-log')
+      ?.classList.toggle('open', this.state.practiceLogModalOpen);
+
+    if (this.state.practiceLogModalOpen) {
+      this.renderPracticeLogModalBody();
+    }
 
     if (this.state.queueModalOpen) {
       const list = document.getElementById('queue-list');
@@ -2367,6 +2770,82 @@ class LoopDeckApp {
         });
       }
     }
+  }
+
+  private renderPracticeLogModalBody(): void {
+    const body = document.getElementById('practice-log-body');
+    if (!body) return;
+    const t = this.t;
+    const summary = getTrackMasterySummary(this.state.practiceLog, this.state.activeTrackId);
+    const trackRec = this.state.practiceLog.tracks[this.state.activeTrackId];
+
+    const sectionRows = this.state.sections
+      .map((sec) => {
+        const m = trackRec?.sections[sec.id];
+        const best = m?.highestSpeed ?? 0;
+        const pct = Math.min(100, Math.round(best * 100));
+        const isFull = best >= 1.0;
+        return `
+          <div class="mastery-sec-row">
+            <div class="mastery-sec-head">
+              <span>${escapeHtml(sec.label)}</span>
+              <span class="mono" style="font-size:11px;color:${isFull ? 'var(--emerald)' : best > 0 ? 'var(--orange)' : 'var(--ink-muted)'}">
+                ${best > 0 ? `${best.toFixed(2)}× · ${m?.loopsCompleted ?? 0} loops` : '—'}
+              </span>
+            </div>
+            <div class="mastery-bar-track">
+              <div class="mastery-bar-fill ${isFull ? 'is-full' : ''}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const historyRows =
+      this.state.practiceLog.history.length === 0
+        ? `<p style="margin:4px 0;color:var(--ink-muted);font-size:11.5px">${t.practiceEmpty}</p>`
+        : this.state.practiceLog.history
+            .slice(0, 10)
+            .map(
+              (entry) => `
+              <div class="mastery-history-row mono">
+                <span>${escapeHtml(entry.sectionLabel)} · ${escapeHtml(entry.trackTitle)}</span>
+                <span style="color:var(--orange)">${entry.speed.toFixed(2)}× · ${entry.loops}L</span>
+              </div>
+            `
+            )
+            .join('');
+
+    body.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="mastery-kpi-grid mono">
+          <div class="mastery-kpi">
+            <span>${t.practiceStatTime}</span>
+            <strong>${formatPracticeDuration(this.state.practiceLog.totalPracticeSec, this.state.locale)}</strong>
+          </div>
+          <div class="mastery-kpi">
+            <span>${t.practiceStatLoops}</span>
+            <strong class="accent">${this.state.practiceLog.totalLoops}</strong>
+          </div>
+          <div class="mastery-kpi">
+            <span>${t.practiceStatPeak}</span>
+            <strong class="emerald">${summary.highestSpeed > 0 ? `${summary.highestSpeed.toFixed(2)}×` : '—'}</strong>
+          </div>
+          <div class="mastery-kpi">
+            <span>${t.practiceStatMastered}</span>
+            <strong class="emerald">${summary.sectionsMasteredFullSpeed}/${this.state.sections.length}</strong>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--ink-secondary);margin-bottom:6px;text-transform:uppercase">${t.practiceSectionsHeading}</div>
+          <div class="mastery-section-list">${sectionRows}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--ink-secondary);margin-bottom:6px;text-transform:uppercase">${t.practiceHistoryHeading}</div>
+          <div class="mastery-history-list">${historyRows}</div>
+        </div>
+      </div>
+    `;
   }
 
   private syncLiveReadouts(): void {
@@ -2411,10 +2890,16 @@ class LoopDeckApp {
     const tick = (nowMs: number) => {
       this.rafId = window.requestAnimationFrame(tick);
       if (!this.lastRafMs) this.lastRafMs = nowMs;
+      const dtSec = Math.min(0.25, Math.max(0, (nowMs - this.lastRafMs) / 1000));
       this.lastRafMs = nowMs;
 
-      // Update playhead
+      // Update playhead & accumulate active practice time
       if (this.state.isPlaying) {
+        this.practiceAccumSec += dtSec;
+        if (nowMs - this.lastPracticeFlushMs >= 3000) {
+          this.lastPracticeFlushMs = nowMs;
+          this.flushPracticeSeconds();
+        }
         if (this.audio.getMode() === 'stems') {
           this.state.currentTimeSec = this.audio.getStemCurrentTime();
         } else {
@@ -2595,6 +3080,8 @@ class LoopDeckApp {
   }
 
   public destroy(): void {
+    this.flushPracticeSeconds();
+    this.stopWebcamStream();
     window.cancelAnimationFrame(this.rafId);
     this.clearCountIn();
     this.audio.stopStems();
@@ -2612,4 +3099,18 @@ function escapeHtml(raw: string): string {
 const rootEl = document.getElementById('app');
 if (rootEl) {
   new LoopDeckApp(rootEl);
+}
+
+if (
+  typeof window !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  (window.location.protocol === 'https:' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1')
+) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      // ignore SW registration errors in restricted contexts
+    });
+  });
 }

@@ -1,0 +1,26 @@
+{
+  "name": "LoopDeck · 扒练台 — Offline Dance Mirror & 4-Fader Stem Deck",
+  "short_name": "LoopDeck",
+  "description": "100% local-first offline dance mirror, side-by-side local webcam compare, 4-fader stem/EQ mixer, pitch-preserving speed trainer, A-B loop WAV export, and mastery tracker.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "categories": ["music", "education", "utilities", "lifestyle"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
