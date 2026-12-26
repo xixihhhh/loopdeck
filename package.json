@@ -48,7 +48,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build:web": "node scripts/clean-web-assets.mjs && vite build",
+    "build:web": "node scripts/clean-web-assets.mjs && vite build && node scripts/postbuild-pwa.mjs",
     "build:cli": "tsc -p tsconfig.cli.json && node scripts/chmod-cli.mjs",
     "build": "npm run build:web && npm run build:cli",
     "preview": "vite preview --port 4173",
@@ -60,6 +60,6 @@
     "@types/node": "^22.15.3",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

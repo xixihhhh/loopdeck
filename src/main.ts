@@ -100,7 +100,10 @@ import {
 } from './engine/webcam-compare.js';
 import {
   detectInitialLocale,
+  extractPastedMediaFiles,
   formatAuditBytes,
+  isEditableTarget,
+  isInAppWebView,
   LOOPDECK_STEMS_NPX_CMD,
   startLivePrivacyAudit,
   type PrivacyAuditSummary,
@@ -116,6 +119,43 @@ import { TRANSLATIONS } from './i18n/translations.js';
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+interface LaunchQueueConsumerParams {
+  files?: Array<{ getFile: () => Promise<File> }>;
+}
+
+interface WindowWithLaunchQueue extends Window {
+  launchQueue?: {
+    setConsumer: (consumer: (params: LaunchQueueConsumerParams) => void | Promise<void>) => void;
+  };
+}
+
+function copyTextWithFallback(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    return navigator.clipboard
+      .writeText(text)
+      .then(() => true)
+      .catch(() => fallbackCopyText(text));
+  }
+  return Promise.resolve(fallbackCopyText(text));
+}
+
+function fallbackCopyText(text: string): boolean {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 interface AppState {
@@ -151,6 +191,7 @@ interface AppState {
   pwaStandalone: boolean;
   privacyPopoverOpen: boolean;
   formatTipOpen: boolean;
+  webviewBannerVisible: boolean;
   mobileTab: 'stage' | 'mixer' | 'trainer' | 'loop';
   privacyAudit: PrivacyAuditSummary;
   webcam: WebcamCompareState;
@@ -327,6 +368,10 @@ class LoopDeckApp {
         (window.navigator as Navigator & { standalone?: boolean }).standalone === true,
       privacyPopoverOpen: false,
       formatTipOpen: false,
+      webviewBannerVisible: isInAppWebView(
+        typeof navigator !== 'undefined' ? navigator.userAgent : '',
+        window.location.search,
+      ),
       mobileTab: 'stage',
       privacyAudit: {
         uploadedBytes: 0,
@@ -446,25 +491,36 @@ class LoopDeckApp {
       document.getElementById('stage-drag-overlay')?.classList.remove('visible');
       const files = Array.from(e.dataTransfer?.files ?? []);
       if (files.length === 0) return;
+      void this.handleIncomingFiles(files, 'drop');
+    });
 
-      // Detect if user dropped a .json session file
-      const jsonFile = files.find((f) => f.name.toLowerCase().endsWith('.json'));
-      if (jsonFile && files.length === 1) {
-        void this.handleImportSessionFile(jsonFile);
-        return;
+    // Global Ctrl+V / Cmd+V file paste (ignored while typing in input/textarea/select)
+    window.addEventListener('paste', (e) => {
+      if (isEditableTarget(e.target)) return;
+      const files = extractPastedMediaFiles(e.clipboardData);
+      if (files.length === 0) return;
+      e.preventDefault();
+      void this.handleIncomingFiles(files, 'paste');
+    });
+
+    // PWA Launch Handler API (Open audio/video directly into LoopDeck from OS file manager)
+    const winWithLaunch = window as WindowWithLaunchQueue;
+    winWithLaunch.launchQueue?.setConsumer(async (launchParams) => {
+      const handles = launchParams?.files;
+      if (!handles || handles.length === 0) return;
+      const loaded: File[] = [];
+      for (const handle of handles) {
+        try {
+          if (typeof handle?.getFile === 'function') {
+            loaded.push(await handle.getFile());
+          }
+        } catch {
+          // ignore unreadable handle
+        }
       }
-
-      // Detect if user dropped 4 audio stems simultaneously
-      const audioFiles = files.filter((f) => /\.(wav|mp3|m4a|flac|ogg)$/i.test(f.name));
-      const looksLikeStems =
-        audioFiles.length >= 2 &&
-        audioFiles.some((f) => /(vocal|drum|bass|other|inst|music|accompaniment)/i.test(f.name));
-      if (looksLikeStems) {
-        void this.handleLoadFourStems(audioFiles);
-        return;
+      if (loaded.length > 0) {
+        await this.handleIncomingFiles(loaded, 'launch');
       }
-
-      void this.handleDroppedMediaFiles(files);
     });
 
     // Close dropdown on outside click
@@ -1075,7 +1131,31 @@ class LoopDeckApp {
     }
   }
 
-  private async handleDroppedMediaFiles(files: File[]): Promise<void> {
+  private async handleIncomingFiles(
+    files: File[],
+    source: 'drop' | 'paste' | 'launch',
+  ): Promise<void> {
+    if (files.length === 0) return;
+
+    const jsonFile = files.find((f) => f.name.toLowerCase().endsWith('.json'));
+    if (jsonFile && files.length === 1) {
+      await this.handleImportSessionFile(jsonFile);
+      return;
+    }
+
+    const audioFiles = files.filter((f) => /\.(wav|mp3|m4a|flac|ogg)$/i.test(f.name));
+    const looksLikeStems =
+      audioFiles.length >= 2 &&
+      audioFiles.some((f) => /(vocal|drum|bass|other|inst|music|accompaniment)/i.test(f.name));
+    if (looksLikeStems) {
+      await this.handleLoadFourStems(audioFiles);
+      return;
+    }
+
+    await this.handleDroppedMediaFiles(files, source === 'paste' ? this.t.toastMediaPasted : undefined);
+  }
+
+  private async handleDroppedMediaFiles(files: File[], toastOverride?: string): Promise<void> {
     const mediaFiles = files.filter((f) =>
       /\.(mp4|webm|mov|m4v|mp3|wav|m4a|flac|ogg|aac)$/i.test(f.name) ||
       f.type.startsWith('video/') ||
@@ -1107,7 +1187,7 @@ class LoopDeckApp {
 
     if (firstAddedId) {
       await this.selectQueueTrack(firstAddedId);
-      this.showToast(this.t.toastMediaLoaded);
+      this.showToast(toastOverride ?? this.t.toastMediaLoaded);
     }
   }
 
@@ -1449,6 +1529,21 @@ class LoopDeckApp {
 
     this.root.innerHTML = `
       <div class="deck-shell">
+        ${
+          this.state.webviewBannerVisible
+            ? `
+        <div id="webview-guard-banner" class="webview-guard-banner" role="region" aria-label="In-app browser notice">
+          <div class="webview-guard-copy">
+            <span class="led led-orange"></span>
+            <span>${t.webviewGuardText}</span>
+          </div>
+          <div class="webview-guard-actions">
+            <button id="btn-webview-copy" class="hw-btn hw-btn-xs hw-btn-orange" type="button">${t.webviewCopyLink}</button>
+            <button id="btn-webview-dismiss" class="hw-btn hw-btn-xs" type="button" aria-label="${t.webviewDismiss}">×</button>
+          </div>
+        </div>`
+            : ''
+        }
         <header class="deck-header">
           <div class="brand-group">
             <div class="brand-mark" aria-hidden="true">
@@ -1997,6 +2092,21 @@ class LoopDeckApp {
   }
 
   private wireShellEvents(): void {
+    // In-app WebView guard banner (WeChat / XHS / QQ / Weibo / Lark / ?webview=1)
+    document.getElementById('btn-webview-copy')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      void copyTextWithFallback(window.location.href).then(() => {
+        btn.textContent = this.t.webviewCopiedLink;
+        window.setTimeout(() => {
+          btn.textContent = this.t.webviewCopyLink;
+        }, 1800);
+      });
+    });
+    document.getElementById('btn-webview-dismiss')?.addEventListener('click', () => {
+      this.state.webviewBannerVisible = false;
+      document.getElementById('webview-guard-banner')?.remove();
+    });
+
     // Header actions
     document.getElementById('btn-privacy-audit')?.addEventListener('click', (e) => {
       e.stopPropagation();

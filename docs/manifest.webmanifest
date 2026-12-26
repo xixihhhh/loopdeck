@@ -22,5 +22,14 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "video/*": [".mp4", ".mov", ".webm", ".m4v"],
+        "audio/*": [".mp3", ".wav", ".m4a", ".flac", ".ogg"]
+      }
+    }
   ]
 }

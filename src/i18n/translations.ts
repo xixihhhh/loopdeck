@@ -167,6 +167,11 @@ export interface Translations {
   mobileNavMixer: string;
   mobileNavTrainer: string;
   mobileNavLoop: string;
+  webviewGuardText: string;
+  webviewCopyLink: string;
+  webviewCopiedLink: string;
+  webviewDismiss: string;
+  toastMediaPasted: string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
@@ -326,6 +331,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       ['T', 'Tap Tempo BPM detector'],
       ['K / C', 'Toggle Metronome Click / 4-Beat Count-In'],
       ['S', 'Add Color-Coded Section at current A-B or playhead'],
+      ['Ctrl+V / ⌘V', 'Paste local audio/video, 4 stems, or .json session'],
       ['?', 'Open / Close Keyboard Shortcuts'],
     ],
 
@@ -369,6 +375,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     mobileNavMixer: 'Mixer',
     mobileNavTrainer: 'Tempo',
     mobileNavLoop: 'Loop',
+    webviewGuardText:
+      'In-app browser detected — open in Safari / Chrome for offline install & smooth downloads.',
+    webviewCopyLink: 'Copy Link',
+    webviewCopiedLink: 'Link Copied',
+    webviewDismiss: 'Dismiss',
+    toastMediaPasted: 'Loaded pasted media from clipboard',
   },
   zh: {
     appName: 'LoopDeck · 扒练台',
@@ -526,6 +538,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       ['T', '连续敲击测算 BPM'],
       ['K / C', '开关节拍器声音 / 开关 4 拍预备倒数'],
       ['S', '将当前 A-B 区间保存为彩色段落书签'],
+      ['Ctrl+V / ⌘V', '直接粘贴本地音视频、四轨分轨或 .json 存档'],
       ['?', '打开 / 关闭快捷键面板'],
     ],
 
@@ -569,5 +582,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     mobileNavMixer: '四轨',
     mobileNavTrainer: '变速',
     mobileNavLoop: '波形',
+    webviewGuardText:
+      '当前处于应用内浏览器，建议点击右上角「在默认浏览器打开」以获得完整离线安装与导出体验。',
+    webviewCopyLink: '复制链接',
+    webviewCopiedLink: '已复制链接',
+    webviewDismiss: '关闭',
+    toastMediaPasted: '已从剪贴板载入本地音视频',
   },
 };

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>404 · LoopDeck — Offline Dance Mirror &amp; Stem Deck</title>
+    <meta name="theme-color" content="#09090B" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #09090b;
+        --surface: #111114;
+        --border: #222226;
+        --border-strong: #32323a;
+        --ink: #f4f4f5;
+        --ink-secondary: #a1a1aa;
+        --orange: #f97316;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+        display: grid;
+        place-items: center;
+        padding: max(24px, env(safe-area-inset-top, 24px)) 20px max(24px, env(safe-area-inset-bottom, 24px));
+      }
+      .card {
+        width: min(460px, 100%);
+        padding: 28px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 4px;
+        border: 1px solid rgba(249, 115, 22, 0.45);
+        background: rgba(249, 115, 22, 0.14);
+        color: var(--orange);
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--ink-secondary);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 0 14px;
+        border-radius: 5px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid var(--border-strong);
+        color: var(--ink);
+        background: #1a1a1f;
+      }
+      .btn-primary {
+        background: var(--orange);
+        border-color: var(--orange);
+        color: #09090b;
+      }
+      .btn:hover { opacity: 0.92; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="head">
+        <div class="brand">
+          <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#09090B" stroke="#222226"/>
+            <path d="M6 10v12M26 10v12M6 10h3M6 22h3M26 10h-3M26 22h-3" stroke="#F4F4F5" stroke-width="2" stroke-linecap="square" fill="none"/>
+            <path d="M11 16h2v-4h2v8h2v-6h2v4h2" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+          <span>LoopDeck · 扒练台</span>
+        </div>
+        <span class="code">HTTP 404</span>
+      </div>
+      <h1>Track route not found / 页面不存在</h1>
+      <p>
+        This URL does not exist inside LoopDeck. Return to the offline practice deck — 100% local in browser RAM with zero cloud uploads.
+      </p>
+      <p>
+        当前路径不存在。请返回 LoopDeck 扒练台主界面继续离线镜像扒舞与四轨分轨练习。
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/loopdeck/">Return to LoopDeck · 返回扒练台</a>
+        <a class="btn" href="https://github.com/xixihhhh/loopdeck">GitHub Repo</a>
+      </div>
+    </main>
+  </body>
+</html>

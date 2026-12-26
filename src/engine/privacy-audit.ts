@@ -183,3 +183,76 @@ export function startLivePrivacyAudit(
 
 export const LOOPDECK_STEMS_NPX_CMD =
   'npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.3.0/loopdeck-0.3.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs';
+
+export const IN_APP_WEBVIEW_RE = /MicroMessenger|XiaoHongShu|xhs|QQ\/|Weibo|Lark/i;
+
+/**
+ * Detects restricted mobile in-app WebViews (WeChat, Xiaohongshu, QQ, Weibo, Lark)
+ * or explicit `?webview=1` preview query flag.
+ */
+export function isInAppWebView(
+  userAgent: string | null | undefined,
+  search: string | null | undefined,
+): boolean {
+  if (search) {
+    const sp = new URLSearchParams(search);
+    if (sp.get('webview') === '1') return true;
+  }
+  return Boolean(userAgent && IN_APP_WEBVIEW_RE.test(userAgent));
+}
+
+export interface EditableTargetLike {
+  tagName?: string;
+  isContentEditable?: boolean;
+}
+
+export function isEditableTarget(target: unknown): boolean {
+  if (!target || typeof target !== 'object') return false;
+  const el = target as EditableTargetLike;
+  if (el.isContentEditable) return true;
+  const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+export interface ClipboardDataLike {
+  files?: ArrayLike<File> | null;
+  items?: ArrayLike<{ kind?: string; type?: string; getAsFile?: () => File | null }> | null;
+}
+
+const LOOPDECK_MEDIA_OR_SESSION_RE = /\.(mp4|webm|mov|m4v|mp3|wav|m4a|flac|ogg|aac|json)$/i;
+
+export function isSupportedLoopDeckFile(file: { name?: string; type?: string }): boolean {
+  if (file.type && (file.type.startsWith('video/') || file.type.startsWith('audio/') || file.type === 'application/json')) {
+    return true;
+  }
+  return Boolean(file.name && LOOPDECK_MEDIA_OR_SESSION_RE.test(file.name));
+}
+
+export function extractPastedMediaFiles(clipboardData: ClipboardDataLike | null | undefined): File[] {
+  if (!clipboardData) return [];
+  const collected: File[] = [];
+
+  if (clipboardData.files && clipboardData.files.length > 0) {
+    for (let i = 0; i < clipboardData.files.length; i += 1) {
+      const f = clipboardData.files[i];
+      if (f && isSupportedLoopDeckFile(f)) {
+        collected.push(f);
+      }
+    }
+    if (collected.length > 0) return collected;
+  }
+
+  if (clipboardData.items && clipboardData.items.length > 0) {
+    for (let i = 0; i < clipboardData.items.length; i += 1) {
+      const item = clipboardData.items[i];
+      if (item && item.kind === 'file' && typeof item.getAsFile === 'function') {
+        const f = item.getAsFile();
+        if (f && isSupportedLoopDeckFile(f)) {
+          collected.push(f);
+        }
+      }
+    }
+  }
+
+  return collected;
+}

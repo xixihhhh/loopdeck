@@ -97,10 +97,40 @@ select {
   background: var(--bg);
 }
 
+/* In-App WebView Guard Banner (WeChat / XHS / QQ / Weibo / Lark / ?webview=1) */
+.webview-guard-banner {
+  width: 100%;
+  padding: max(7px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 7px max(14px, env(safe-area-inset-left, 0px));
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--orange-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.webview-guard-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.webview-guard-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Top Hardware Header Bar */
 .deck-header {
   height: 48px;
-  padding: 0 14px;
+  padding: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1918,10 +1948,31 @@ select {
     overflow-x: hidden;
   }
 
+  .webview-guard-banner {
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .webview-guard-copy {
+    flex: 1 1 220px;
+    font-size: 11.5px;
+  }
+
+  .webview-guard-actions {
+    margin-left: auto;
+  }
+
+  .webview-guard-actions .hw-btn {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
+  }
+
   .deck-header {
     height: auto;
     min-height: 50px;
-    padding: 6px 10px;
+    padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px));
     gap: 6px;
     flex-wrap: nowrap;
   }

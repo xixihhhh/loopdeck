@@ -1,10 +1,12 @@
-const CACHE_NAME = 'loopdeck-pwa-v0.3.0';
+const CACHE_NAME = 'loopdeck-pwa-v0.3.1';
 const CORE_ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
+  "./studio-assets/index-B9J2-uaM.js",
+  "./studio-assets/index-CkxwOfrL.css"
 ];
 
 self.addEventListener('install', (event) => {
@@ -12,7 +14,7 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting())
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -21,9 +23,9 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
       )
-      .then(() => self.clients.claim())
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -34,29 +36,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Navigation requests ONLY may fall back to cached app shell (./index.html)
   if (request.mode === 'navigate') {
-    const isRootApp =
-      url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
-    if (isRootApp) {
-      event.respondWith(
-        caches.match('./index.html').then((cached) => {
-          const networkFetch = fetch(request)
-            .then((response) => {
-              if (response && response.ok) {
-                const copy = response.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-              }
-              return response;
-            })
-            .catch(() => cached);
-          return cached || networkFetch;
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
+          return response;
         })
-      );
-      return;
-    }
+        .catch(() =>
+          caches.match('./index.html').then(
+            (cached) =>
+              cached ||
+              new Response('Offline — LoopDeck cached shell unavailable.', {
+                status: 503,
+                statusText: 'Service Unavailable',
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+              }),
+          ),
+        ),
+    );
+    return;
   }
 
-  // Cache-first for Vite-hashed studio-assets and static icons/media
+  // Non-navigation assets: cache-first, NEVER fall back to index.html (return clean 503 offline)
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) {
@@ -70,7 +76,14 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'));
-    })
+        .catch(
+          () =>
+            new Response('Offline asset unavailable', {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            }),
+        );
+    }),
   );
 });
