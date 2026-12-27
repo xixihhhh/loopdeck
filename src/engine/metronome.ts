@@ -96,12 +96,12 @@ export function getBeatPosition(
   const safeBpm = clampBpm(bpm);
   const safeBeatsPerBar = Math.max(1, Math.round(beatsPerBar));
   const beatDuration = 60 / safeBpm;
-  const rel = Math.max(0, timeSec - offsetSec);
-  const rawBeats = rel / beatDuration;
-  const totalBeat = Math.floor(rawBeats);
+  const rawBeats = (timeSec - offsetSec) / beatDuration;
+  // Extend the same grid backwards before the chosen downbeat.
+  const totalBeat = Math.floor(rawBeats + 1e-9);
   const bar = Math.floor(totalBeat / safeBeatsPerBar) + 1;
-  const beat = (totalBeat % safeBeatsPerBar) + 1;
-  const beatProgress = rawBeats - totalBeat;
+  const beat = totalBeat - (bar - 1) * safeBeatsPerBar + 1;
+  const beatProgress = Math.max(0, rawBeats - totalBeat);
 
   return {
     bar,
@@ -125,7 +125,9 @@ export function generateBeatGrid(
   durationSec: number,
   bpm: number,
   offsetSec = 0,
-  beatsPerBar = 4
+  beatsPerBar = 4,
+  viewStartSec = 0,
+  viewEndSec = durationSec
 ): BeatGridMarker[] {
   if (!Number.isFinite(durationSec) || durationSec <= 0) return [];
   const safeBpm = clampBpm(bpm);
@@ -133,22 +135,53 @@ export function generateBeatGrid(
   const beatDuration = 60 / safeBpm;
   const markers: BeatGridMarker[] = [];
 
-  let index = 0;
-  let t = Math.max(0, offsetSec);
-  while (t <= durationSec + 1e-6 && index < 20000) {
+  if (!Number.isFinite(offsetSec)) return [];
+  const start = Math.max(0, viewStartSec);
+  const end = Math.min(durationSec, viewEndSec);
+  const first = Math.ceil((start - offsetSec) / beatDuration - 1e-9);
+  const last = Math.floor((end - offsetSec) / beatDuration + 1e-9);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return [];
+  // For a very long recording, sample whole bars instead of dropping the tail.
+  const stride = last - first > 20000
+    ? safeBeatsPerBar * Math.ceil((last - first) / (20000 * safeBeatsPerBar))
+    : 1;
+  for (let index = Math.ceil(first / stride) * stride; index <= last; index += stride) {
+    const t = offsetSec + index * beatDuration;
     const bar = Math.floor(index / safeBeatsPerBar) + 1;
-    const beat = (index % safeBeatsPerBar) + 1;
+    const beat = index - (bar - 1) * safeBeatsPerBar + 1;
     markers.push({
-      timeSec: Math.round(t * 1000) / 1000,
+      timeSec: Math.max(0, Math.min(durationSec, t)),
       bar,
       beat,
       isDownbeat: beat === 1,
     });
-    index += 1;
-    t = Math.max(0, offsetSec) + index * beatDuration;
+
   }
 
   return markers;
+}
+
+/** All positions use source seconds. Rate changes affect playback, never grid spacing. */
+export function nudgeDownbeat(offsetSec: number, direction: -1 | 1): number {
+  return (Math.round(offsetSec * 1000) + direction * 10) / 1000;
+}
+
+export function snapToBeat(timeSec: number, bpm: number, offsetSec: number,
+  durationSec: number, minSec = 0, maxSec = durationSec): number {
+  const step = 60 / clampBpm(bpm);
+  const min = Math.max(0, minSec);
+  const max = Math.min(durationSec, maxSec);
+  const first = Math.ceil((min - offsetSec) / step - 1e-9);
+  const last = Math.floor((max - offsetSec) / step + 1e-9);
+  const nearest = Math.round((timeSec - offsetSec) / step);
+  if (first > last) return Math.max(min, Math.min(max, timeSec));
+  return Math.max(min, Math.min(max, offsetSec + Math.max(first, Math.min(last, nearest)) * step));
+}
+
+export function nextBarTime(time: number, config: MetronomeConfig, duration: number): number {
+  const bar = (60 / clampBpm(config.bpm)) * config.beatsPerBar;
+  const index = Math.floor((time - config.offsetSec) / bar + 1e-9) + 1;
+  return Math.min(duration, config.offsetSec + index * bar);
 }
 
 export interface PreRollCue {

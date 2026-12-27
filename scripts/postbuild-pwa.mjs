@@ -50,7 +50,7 @@ const coreAssets = [
 
 const buildId = createHash('sha256').update(indexHtml).digest('hex').slice(0, 12);
 const swSource = `const CACHE_PREFIX = 'loopdeck-pwa-';
-const CACHE_NAME = 'loopdeck-pwa-v0.4.0-${buildId}';
+const CACHE_NAME = 'loopdeck-pwa-v0.5.0-${buildId}';
 const CORE_ASSETS = ${JSON.stringify(coreAssets, null, 2)};
 
 self.addEventListener('install', (event) => {

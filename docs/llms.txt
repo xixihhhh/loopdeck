@@ -1,6 +1,8 @@
-# LoopDeck · 扒练台 v0.4.0
+# LoopDeck · 扒练台 v0.5.0
 
 > 100% local-first, offline-installable PWA & CLI dance mirror, pure-local automatic BPM detector, full-stage visual 4-3-2-1 count-in overlay, side-by-side local webcam posture compare, real-time 4-fader stem/DSP mixer, pitch-preserving step-up tempo trainer, trimmed A-B practice loop WAV exporter, and tempo mastery tracker — free MIT alternative to Moises.ai & paid dance mirror apps with zero cloud upload.
+
+The waveform includes 4-beat and 8-count grids, ±10 ms downbeat adjustment and snap-to-beat A/B handles. Map keyboard page turners or Web MIDI pedals locally for hands-free practice.
 
 ## Live Offline PWA & Links
 - Live Offline Web Studio (PWA): https://xixihhhh.github.io/loopdeck/
@@ -21,10 +23,10 @@
 - **True Offline PWA**: Installable desktop/mobile web app powered by a cache-first Service Worker (`sw.js`) precaching every built studio asset with navigate-only fallback and clean `503` offline asset responses.
 
 ## CLI Quickstart (Node.js >= 20)
-- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck serve --port 4173` — run offline studio locally
-- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs` — local FFmpeg + Demucs 4-stem separation
-- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck demo --out ./demo-stems` — generate built-in 4-stem WAV pack on disk
-- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session init / export / bundle` — portable JSON/MD/CSV practice packs
+- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck serve --port 4173` — run offline studio locally
+- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs` — local FFmpeg + Demucs 4-stem separation
+- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck demo --out ./demo-stems` — generate built-in 4-stem WAV pack on disk
+- `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session init / export / bundle` — portable JSON/MD/CSV practice packs
 
 ## Keyboard Shortcuts
 - `Space` Play/Pause · `M` Mirror Flip · `W` Side-by-Side Webcam Compare

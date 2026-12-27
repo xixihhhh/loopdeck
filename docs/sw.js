@@ -1,13 +1,13 @@
 const CACHE_PREFIX = 'loopdeck-pwa-';
-const CACHE_NAME = 'loopdeck-pwa-v0.4.0-feb419467b56';
+const CACHE_NAME = 'loopdeck-pwa-v0.5.0-0e844c2641b7';
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
-  "./studio-assets/index-Cyzq1Oxq.css",
-  "./studio-assets/index-DAzFOWM5.js"
+  "./studio-assets/index-1g8kp9Ib.css",
+  "./studio-assets/index-zA3T422R.js"
 ];
 
 self.addEventListener('install', (event) => {

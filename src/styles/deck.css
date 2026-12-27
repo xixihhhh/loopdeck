@@ -1101,6 +1101,40 @@ select {
   background: var(--orange-soft);
 }
 
+.beat-tools, .nudge-row, .pedal-actions, .beat-tools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.beat-tools, .pedal-panel {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.beat-tools label { cursor: pointer; }
+.beat-tools input { accent-color: var(--orange); }
+.beat-tools output { min-width: 8ch; text-align: center; color: var(--orange); }
+.beat-tools button:disabled, .pedal-panel button:disabled { opacity: .5; cursor: default; }
+.pedal-panel { border-top: 1px solid var(--border); padding-top: 6px; }
+.pedal-panel summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.pedal-actions { margin: 8px 0; }
+.pedal-grid {
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  max-width: 600px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pedal-grid button { min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 30px; }
+.pedal-grid button[aria-pressed='true'] { outline: 1px solid var(--orange); }
+@media (max-width: 900px) {
+  .timeline-head > div { flex-wrap: wrap; }
+  .beat-tools .hw-btn, .pedal-panel .hw-btn, .beat-tools label, .pedal-panel summary { min-height: 38px; }
+  .pedal-grid button { padding-inline: 2px; }
+}
+
 .waveform-container {
   position: relative;
   height: 108px;

@@ -248,6 +248,8 @@ export function parseSessionJson(raw: string): SessionParseResult | SessionParse
     durationSec,
     bpm: typeof obj.bpm === 'number' && Number.isFinite(obj.bpm) ? obj.bpm : 120,
     offsetSec: typeof obj.offsetSec === 'number' && Number.isFinite(obj.offsetSec) ? obj.offsetSec : 0,
+    ...(obj.beatGrid === 0 || obj.beatGrid === 4 || obj.beatGrid === 8
+      ? { beatGrid: obj.beatGrid, snapBeats: obj.snapBeats === true } : {}),
     speed: typeof obj.speed === 'number' && Number.isFinite(obj.speed) ? obj.speed : 1.0,
     semitones: typeof obj.semitones === 'number' && Number.isFinite(obj.semitones) ? obj.semitones : 0,
     preservesPitch: obj.preservesPitch !== false,

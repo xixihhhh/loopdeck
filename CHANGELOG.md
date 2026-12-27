@@ -2,6 +2,11 @@
 
 All notable changes to **LoopDeck (扒练台)** are documented in this file.
 
+## [0.5.0] - 2026-12-27
+
+- Add switchable 4-beat / 8-count grids with bar labels, a playhead downbeat anchor, ±10 ms adjustments, optional beat snapping and session persistence.
+- Map keyboard page turners and MIDI CC / Note-On pedals to transport, loop, mirror, speed and next-bar controls. Local mappings support learning, reset and keyboard fallback.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

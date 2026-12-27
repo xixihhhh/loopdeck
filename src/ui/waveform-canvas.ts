@@ -67,7 +67,7 @@ export function renderWaveformCanvas(
 
   const ribbonH = 22;
   const waveTop = ribbonH + 6;
-  const waveBottom = height - 10;
+  const waveBottom = height - (beats.length ? 25 : 10);
   const waveH = Math.max(20, waveBottom - waveTop);
   const waveMid = waveTop + waveH / 2;
 
@@ -135,34 +135,6 @@ export function renderWaveformCanvas(
   ctx.lineTo(width, ribbonH);
   ctx.stroke();
 
-  // Beat grid vertical markers
-  ctx.font = '500 9.5px "JetBrains Mono", ui-monospace, monospace';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'bottom';
-  for (const beat of beats) {
-    if (beat.timeSec < view.viewStartSec - 0.1 || beat.timeSec > view.viewStartSec + view.viewDurationSec + 0.1) {
-      continue;
-    }
-    const bx = timeToCanvasX(beat.timeSec, width, view);
-    ctx.strokeStyle = beat.isDownbeat
-      ? isDark
-        ? 'rgba(244,244,245,0.14)'
-        : 'rgba(20,20,22,0.16)'
-      : isDark
-        ? 'rgba(244,244,245,0.045)'
-        : 'rgba(20,20,22,0.06)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(bx, ribbonH);
-    ctx.lineTo(bx, height);
-    ctx.stroke();
-
-    if (beat.isDownbeat) {
-      ctx.fillStyle = isDark ? '#52525B' : '#78756E';
-      ctx.fillText(String(beat.bar), bx + 3, height - 2);
-    }
-  }
-
   // Center zero line
   ctx.strokeStyle = isDark ? '#1D1D22' : '#DCD7CD';
   ctx.beginPath();
@@ -224,6 +196,42 @@ export function renderWaveformCanvas(
     }
 
     ctx.fillRect(px, waveMid - barH, barWidth, barH * 2);
+  }
+
+  // Draw over the peaks so the downbeat remains visible in the selected loop.
+  ctx.font = '600 10px ui-monospace, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  let labelEnd = -Infinity;
+  const spacing = beats.length > 1 ? (beats[1].timeSec - beats[0].timeSec) * width / view.viewDurationSec : width;
+  for (const beat of beats) {
+    if (!beat.isDownbeat && spacing < 3) continue;
+    const x = timeToCanvasX(beat.timeSec, width, view);
+    const bx = (Math.floor(x * dpr) + 0.5) / dpr;
+    ctx.strokeStyle = beat.isDownbeat
+      ? (isDark ? '#FB923C' : '#C2410C')
+      : (isDark ? 'rgba(244,244,245,0.26)' : 'rgba(20,20,22,0.23)');
+    ctx.lineWidth = beat.isDownbeat ? 1.5 : 1 / dpr;
+    ctx.beginPath();
+    ctx.moveTo(bx, ribbonH);
+    ctx.lineTo(bx, height - 3);
+    ctx.stroke();
+
+    // At low zoom keep the bar numbers legible, then reveal all counts as space allows.
+    if (beat.isDownbeat && bx >= labelEnd) {
+      ctx.fillStyle = isDark ? '#FDBA74' : '#9A3412';
+      const bar = `#${beat.bar}`;
+      if (bx + ctx.measureText(bar).width + 3 < width) ctx.fillText(bar, bx + 3, height - 13);
+      labelEnd = bx + ctx.measureText(bar).width + 6;
+    }
+    if (spacing < 9) continue;
+    const label = String(beat.beat);
+    const labelWidth = ctx.measureText(label).width + 3;
+    if (bx + labelWidth > width) continue;
+    ctx.fillStyle = beat.isDownbeat
+      ? (isDark ? '#FDBA74' : '#9A3412')
+      : (isDark ? '#D4D4D8' : '#52525B');
+    ctx.fillText(label, bx + 3, height - 2);
   }
 
   // Draw draggable A and B machined hardware flags

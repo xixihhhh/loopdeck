@@ -33,7 +33,7 @@ Zero cloud upload · Unlimited local tracks · Free MIT alternative to Moises.ai
 
 Dancers, choreographers, singers, guitarists, and drummers spend hours looping tricky 8-counts, mirroring choreography, isolating drums or vocals, and ramping tempo from `70%` back up to `100%`. Existing tools either charge **$48–$300/year**, cap uploads at 5 songs/month, or upload private studio videos to remote servers.
 
-**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Inspect external requests reported by your browser, or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
+**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Inspect external requests reported by your browser, or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
 
 | Capability | LoopDeck (MIT) | Moises.ai ($48–$300/yr) | Paid Dance Mirror Apps |
 | :--- | :---: | :---: | :---: |
@@ -89,27 +89,33 @@ LoopDeck also ships as a zero-runtime-dependency Node CLI (`Node >= 20`):
 
 ```bash
 # 1. Start the offline Web Studio locally (no internet required)
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck serve --port 4173
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck serve --port 4173
 
 # 2. Separate any local video or song into 4 WAV stems using local FFmpeg + Demucs
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck stems ./choreography.mp4 --out ./stems --model htdemucs
 # Preview exact commands without running:
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./choreography.mp4 --dry-run
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck stems ./choreography.mp4 --dry-run
 
 # 3. Generate the built-in 4-stem WAV demo pack locally on disk
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck demo --out ./demo-stems --track urban-120
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck demo --out ./demo-stems --track urban-120
 
 # 4. Create, export, and bundle portable offline practice sessions (with SHA-256 manifest)
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session init ./choreography.mp4 --bpm 120 --out session.json
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
 
 # 5. Check local Node / FFmpeg / Demucs environment
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck doctor
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck doctor
 ```
 
 ---
+
+## Beat grid and hands-free practice
+
+In **Loop**, choose **4-beat** or **8-count**. Seek to a downbeat, press **Set downbeat here**, then adjust by 10 ms at a time. **Snap A/B to beat** works with the handles and the A/B buttons. Counts use the original track clock at any zoom or playback rate. Settings travel with your session. Disable the grid to turn snapping off.
+
+Open **Pedals & page turners** below the waveform. Select a key binding and press the new key on your keyboard or paired Bluetooth page turner. For MIDI, choose **Connect MIDI**, grant access, select **Learn** and press a CC or Note-On pedal. Bindings stay on this device. **Reset bindings** restores the defaults. Keyboard controls also work in browsers without Web MIDI. Advancing past B with **Next bar** releases the loop.
 
 ## Keyboard Shortcuts
 
@@ -125,6 +131,8 @@ npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/l
 | `←` / `→` | Seek `-2s` / `+2s` |
 | `1` `2` `3` `4` | Mute / Unmute `Vocals`, `Drums`, `Bass`, `Instruments` |
 | `T` | Tap Tempo BPM detector |
+| `-` / `=` | Slow down / speed up by 5 percentage points |
+| `PageDown` | Next bar |
 | `K` / `C` | Toggle Metronome Click / 4-Beat Count-In |
 | `S` | Add Color-Coded Section bookmark |
 | `?` | Open Keyboard Shortcuts modal |

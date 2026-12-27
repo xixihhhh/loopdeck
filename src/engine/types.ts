@@ -111,6 +111,8 @@ export interface PracticeSession {
   durationSec: number;
   bpm: number;
   offsetSec: number;
+  beatGrid?: 0 | 4 | 8;
+  snapBeats?: boolean;
   speed: number;
   semitones: number;
   preservesPitch: boolean;

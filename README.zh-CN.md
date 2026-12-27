@@ -32,7 +32,7 @@
 
 舞者、编舞师、歌手、吉他手与鼓手每天都要反复扒 8 拍动作、镜像翻转视频、单独听鼓组或消掉人声、把速度从 `0.70×` 慢慢练回 `1.00×`。市面上主流工具要么年费 **$48–$300**、免费版每月限 5 首，要么必须把未公开的排练视频上传到云端服务器。
 
-**LoopDeck** 将全部音视频处理搬进**本地浏览器内存**（Web Audio API + 60fps 高分 Canvas），打开网页即可拖入本地视频/音频零等待开练（点击顶栏查看浏览器观测到的外部请求次数，舞台右下角内置 iPhone `.mov` / B站 / YouTube 本地文件格式与 Demucs 拆四轨预处理指南），同时附带零运行时依赖的命令行工具 `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`，支持调用本机 FFmpeg / Demucs 离线拆四轨并打包练习工程。
+**LoopDeck** 将全部音视频处理搬进**本地浏览器内存**（Web Audio API + 60fps 高分 Canvas），打开网页即可拖入本地视频/音频零等待开练（点击顶栏查看浏览器观测到的外部请求次数，舞台右下角内置 iPhone `.mov` / B站 / YouTube 本地文件格式与 Demucs 拆四轨预处理指南），同时附带零运行时依赖的命令行工具 `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck`，支持调用本机 FFmpeg / Demucs 离线拆四轨并打包练习工程。
 
 | 核心能力 | LoopDeck（MIT 开源免费） | Moises.ai（$48–$300/年） | 传统镜像扒舞 App |
 | :--- | :---: | :---: | :---: |
@@ -84,27 +84,33 @@
 
 ```bash
 # 1. 在本机启动离线版 LoopDeck 工作台
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck serve --port 4173
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck serve --port 4173
 
 # 2. 调用本机 FFmpeg + Demucs 将任意本地视频/歌曲离线拆分为四轨 WAV + 练习存档
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs
 # 仅预览执行命令而不实际运行：
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./dance.mp4 --dry-run
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck stems ./dance.mp4 --dry-run
 
 # 3. 将内置四轨演示曲导出为真实 WAV 分轨包到本地目录
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck demo --out ./demo-stems --track urban-120
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck demo --out ./demo-stems --track urban-120
 
 # 4. 初始化、导出提词单并打包便携离线练习包（附 SHA-256 校验清单）
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session init ./dance.mp4 --bpm 120 --out session.json
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session init ./dance.mp4 --bpm 120 --out session.json
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session export ./session.json --format md --out cuesheet.md
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session export ./session.json --format csv --out sections.csv
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck session bundle ./session.json --out ./practice-pack
 
 # 5. 检测本机 Node / FFmpeg / Demucs 环境
-npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck doctor
+npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck doctor
 ```
 
 ---
+
+## 节拍网格与脚踏板
+
+打开「循环」，选择 4 拍或 8 拍，把播放头移到重拍，点「当前位置设为首拍」，可按 10 毫秒微调。开启「A/B 吸附到节拍」后，拖动手柄或按 A、B 都会就近对齐。变速和缩放不会改变拍点位置。设置随练习会话保存，关闭网格会取消吸附。
+
+展开波形下方的「脚踏板与翻页器」，点按键位，再按下键盘或已配对蓝牙翻页器的目标键。使用 MIDI 时先点「连接 MIDI」并授权，再点「学习」踏下 CC 或 Note-On 脚踏板。映射保存在本机，可恢复默认。浏览器不支持 MIDI 时仍能用键盘。默认按减号降速 5 个百分点，等号加速 5 个百分点，PageDown 跳到下一小节，跳出 B 点会退出循环。
 
 ## 键盘快捷键
 

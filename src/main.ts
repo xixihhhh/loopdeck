@@ -1,4 +1,6 @@
 import './styles/deck.css';
+import { PedalPanel } from './ui/pedal-panel.js';
+import type { PedalAction } from './engine/pedals.js';
 import {
   STEM_IDS,
   type ABLoopState,
@@ -16,6 +18,7 @@ import {
 } from './engine/types.js';
 import {
   SPEED_PRESETS,
+  MIN_LOOP_SPAN_SEC,
   advanceStepUpLoop,
   clampSemitones,
   clampSpeed,
@@ -35,7 +38,7 @@ import {
   computeTapTempo,
   createDefaultMetronomeConfig,
   createPreRollSchedule,
-  generateBeatGrid,
+  generateBeatGrid, nextBarTime, nudgeDownbeat, snapToBeat,
   getBeatPosition,
 } from './engine/metronome.js';
 import {
@@ -273,6 +276,9 @@ class LoopDeckApp {
   private lastStageDragX = 0;
   private lastStageDragY = 0;
   private saveTimer = 0;
+  private gridVisible = true;
+  private snapBeats = false;
+  private pedals = new PedalPanel(action => this.performPedalAction(action));
 
   // Dynamic file inputs
   private mediaFileInput: HTMLInputElement;
@@ -590,6 +596,7 @@ class LoopDeckApp {
       }
 
       if (e.key === 'Escape') {
+        this.pedals.cancel();
         this.state.exportMenuOpen = false;
         this.state.queueModalOpen = false;
         this.state.shortcutsModalOpen = false;
@@ -606,6 +613,17 @@ class LoopDeckApp {
         return;
       }
 
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (this.state.shortcutsModalOpen && e.key === '?') {
+        this.state.shortcutsModalOpen = false;
+        this.syncModals();
+        return;
+      }
+      if (document.querySelector('.modal-backdrop.open')) return;
+      if (this.pedals.handleKey(e)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === '?') {
         e.preventDefault();
         this.state.shortcutsModalOpen = !this.state.shortcutsModalOpen;
@@ -613,13 +631,7 @@ class LoopDeckApp {
         return;
       }
 
-      if (e.code === 'Space') {
-        e.preventDefault();
-        this.togglePlayPause();
-      } else if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        this.toggleMirror();
-      } else if (e.key === 'w' || e.key === 'W') {
+      if (e.key === 'w' || e.key === 'W') {
         e.preventDefault();
         void this.toggleWebcamCompare();
       } else if (e.key === 'a' || e.key === 'A') {
@@ -628,15 +640,9 @@ class LoopDeckApp {
       } else if (e.key === 'b' || e.key === 'B') {
         e.preventDefault();
         this.setPointBHere();
-      } else if (e.key === 'l' || e.key === 'L') {
-        e.preventDefault();
-        this.toggleLoopEnabled();
       } else if (e.key === 'x' || e.key === 'X') {
         e.preventDefault();
         this.clearLoop();
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        this.jumpToPointA();
       } else if (e.key === '[') {
         e.preventDefault();
         this.stepFrame(-1);
@@ -698,6 +704,8 @@ class LoopDeckApp {
       durationSec: this.state.durationSec,
       bpm: this.state.metronome.bpm,
       offsetSec: this.state.metronome.offsetSec,
+      beatGrid: this.gridVisible ? (this.state.metronome.beatsPerBar === 8 ? 8 : 4) : 0,
+      snapBeats: this.snapBeats,
       speed: this.state.speed,
       semitones: this.state.semitones,
       preservesPitch: this.state.preservesPitch,
@@ -737,7 +745,10 @@ class LoopDeckApp {
 
   private applyLoadedSession(session: PracticeSession, showFeedback = true): void {
     this.state.metronome.bpm = clampBpm(session.bpm);
-    this.state.metronome.offsetSec = session.offsetSec;
+    this.state.metronome.offsetSec = Math.max(-this.state.durationSec, Math.min(this.state.durationSec, session.offsetSec));
+    this.state.metronome.beatsPerBar = session.beatGrid === 8 ? 8 : 4;
+    this.gridVisible = session.beatGrid !== 0;
+    this.snapBeats = this.gridVisible && session.snapBeats === true;
     this.state.speed = clampSpeed(session.speed);
     this.state.semitones = clampSemitones(session.semitones);
     this.state.preservesPitch = session.preservesPitch;
@@ -1078,7 +1089,10 @@ class LoopDeckApp {
     if (!item) return;
 
     this.pausePlayback();
+    window.clearTimeout(this.saveTimer);
+    saveSessionToStorage(this.buildPracticeSession());
     this.state.activeTrackId = item.id;
+    this.state.metronome.offsetSec = 0;
     this.hasVideoFrame = false;
 
     if (item.sourceType === 'demo' && item.demoId) {
@@ -1150,6 +1164,8 @@ class LoopDeckApp {
     trackId: string,
     applyDetectedBpm = true
   ): Promise<void> {
+    const originalOffset = this.state.metronome.offsetSec;
+    const originalBpm = this.state.metronome.bpm;
     try {
       const resp = await fetch(url);
       const ab = await resp.arrayBuffer();
@@ -1168,7 +1184,8 @@ class LoopDeckApp {
       if (this.state.activeTrackId === trackId) {
         const detected = detectBpmFromPcm(leftCopy, decoded.sampleRate);
         this.state.bpmDetection = detected;
-        if (applyDetectedBpm && detected.confidence >= 0.2) {
+        if (applyDetectedBpm && detected.confidence >= 0.2 &&
+            this.state.metronome.offsetSec === originalOffset && this.state.metronome.bpm === originalBpm) {
           this.state.metronome.bpm = clampBpm(detected.bpm);
           this.state.metronome.offsetSec = detected.firstBeatSec;
           const qItem = this.state.queue.find((q) => q.id === trackId);
@@ -1349,10 +1366,42 @@ class LoopDeckApp {
     this.seekTo(next);
   }
 
+  private performPedalAction(action: PedalAction): void {
+    switch (action) {
+      case 'play': return this.togglePlayPause();
+      case 'restart': return this.jumpToPointA();
+      case 'mirror': return this.toggleMirror();
+      case 'loop': return this.toggleLoopEnabled();
+      case 'next': {
+        const time = nextBarTime(this.state.currentTimeSec, this.state.metronome, this.state.durationSec);
+        if (this.state.loop.enabled && this.state.loop.pointB !== null && time >= this.state.loop.pointB) {
+          this.state.loop.enabled = false;
+          this.scheduleAutoSave();
+          this.syncUi();
+        }
+        return this.seekTo(time);
+      }
+      case 'slower':
+      case 'faster':
+        this.state.speed = clampSpeed(this.state.speed + (action === 'slower' ? -0.05 : 0.05));
+        this.audio.setPlaybackParams(this.state.speed, this.state.semitones, this.state.preservesPitch);
+        this.scheduleAutoSave();
+        this.syncUi();
+    }
+  }
+
+  private handleTime(time: number, point: 'A' | 'B'): number {
+    if (!this.snapBeats) return time;
+    const { durationSec, metronome, loop } = this.state;
+    const min = point === 'B' ? (loop.pointA ?? 0) + MIN_LOOP_SPAN_SEC : 0;
+    const max = point === 'A' && loop.pointB !== null ? loop.pointB - MIN_LOOP_SPAN_SEC : durationSec;
+    return snapToBeat(time, metronome.bpm, metronome.offsetSec, durationSec, min, max);
+  }
+
   private setPointAHere(): void {
     this.state.loop = setLoopPointA(
       this.state.loop,
-      this.state.currentTimeSec,
+      this.handleTime(this.state.currentTimeSec, 'A'),
       this.state.durationSec
     );
     this.scheduleAutoSave();
@@ -1362,7 +1411,7 @@ class LoopDeckApp {
   private setPointBHere(): void {
     this.state.loop = setLoopPointB(
       this.state.loop,
-      this.state.currentTimeSec,
+      this.handleTime(this.state.currentTimeSec, 'B'),
       this.state.durationSec
     );
     this.scheduleAutoSave();
@@ -1638,6 +1687,7 @@ class LoopDeckApp {
 
   private renderShell(): void {
     const t = this.t;
+    const zh = this.state.locale === 'zh';
     const track = this.getActiveTrack();
 
     this.root.innerHTML = `
@@ -1768,7 +1818,7 @@ class LoopDeckApp {
                 <button id="btn-mirror" class="hw-btn hw-btn-sm" type="button">
                   <span class="led" id="led-mirror"></span>
                   ${t.mirrorFlip}
-                  <span class="kbd-hint">M</span>
+                  <span class="kbd-hint" data-pedal-hint="mirror">M</span>
                 </button>
                 <button id="btn-webcam" class="hw-btn hw-btn-sm" type="button">
                   <span class="led" id="led-webcam"></span>
@@ -1870,12 +1920,12 @@ class LoopDeckApp {
               <div class="transport-controls">
                 <button id="btn-play" class="hw-btn hw-btn-orange play-keycap" type="button">
                   <span id="play-label">▶ ${t.play}</span>
-                  <span class="kbd-hint">Space</span>
+                  <span class="kbd-hint" data-pedal-hint="play">Space</span>
                 </button>
-                <button id="btn-jump-a" class="hw-btn hw-btn-sm" type="button">${t.jumpA} <span class="kbd-hint">R</span></button>
+                <button id="btn-jump-a" class="hw-btn hw-btn-sm" type="button">${t.jumpA} <span class="kbd-hint" data-pedal-hint="restart">R</span></button>
                 <button id="btn-set-a" class="hw-btn hw-btn-sm" type="button">${t.setA} <span class="kbd-hint">A</span></button>
                 <button id="btn-set-b" class="hw-btn hw-btn-sm" type="button">${t.setB} <span class="kbd-hint">B</span></button>
-                <button id="btn-loop-toggle" class="hw-btn hw-btn-sm" type="button">${t.loopToggle} <span class="kbd-hint">L</span></button>
+                <button id="btn-loop-toggle" class="hw-btn hw-btn-sm" type="button">${t.loopToggle} <span class="kbd-hint" data-pedal-hint="loop">L</span></button>
                 <button id="btn-loop-clear" class="hw-btn hw-btn-xs" type="button">${t.clearLoop}</button>
               </div>
 
@@ -2093,11 +2143,28 @@ class LoopDeckApp {
               </div>
             </div>
 
+            <div class="beat-tools">
+              <label>${zh ? '节拍网格' : 'Beat grid'}
+                <select id="beat-grid" class="hw-btn">
+                  <option value="0">${zh ? '关闭' : 'Off'}</option>
+                  <option value="4">${zh ? '4 拍' : '4-beat'}</option>
+                  <option value="8">${zh ? '8 拍' : '8-count'}</option>
+                </select>
+              </label>
+              <button type="button" class="hw-btn" id="set-downbeat">${zh ? '当前位置设为首拍' : 'Set downbeat here'}</button>
+              <div class="nudge-row">
+                <button type="button" class="hw-btn mono" data-nudge="-1">−10 ms</button>
+                <output class="mono" id="grid-offset" aria-live="polite"></output>
+                <button type="button" class="hw-btn mono" data-nudge="1">+10 ms</button>
+              </div>
+              <label><input type="checkbox" id="snap-beats" />${zh ? 'A/B 吸附到节拍' : 'Snap A/B to beat'}</label>
+            </div>
             <div class="waveform-container">
               <canvas id="waveform-canvas" class="waveform-canvas"></canvas>
             </div>
 
             <div class="sections-strip" id="sections-strip"></div>
+            <details id="pedal-panel" class="pedal-panel"></details>
           </section>
         </main>
 
@@ -2154,7 +2221,7 @@ class LoopDeckApp {
                 ([key, desc]) => `
                 <div class="shortcut-row">
                   <span style="font-size:12px">${desc}</span>
-                  <span class="shortcut-key mono">${key}</span>
+                  <span class="shortcut-key mono"><span data-pedal-hint="${key === 'Space' ? 'play' : key === 'R' ? 'restart' : key === 'M' ? 'mirror' : key === 'L / X' ? 'loop' : ''}">${key}</span>${key === 'L / X' ? ' / X' : ''}</span>
                 </div>
               `
               )
@@ -2227,12 +2294,40 @@ class LoopDeckApp {
     this.stageCanvas = document.getElementById('stage-canvas') as HTMLCanvasElement;
     this.waveCanvas = document.getElementById('waveform-canvas') as HTMLCanvasElement;
 
+    this.pedals.mount(document.getElementById('pedal-panel')!, this.state.locale);
     this.wireShellEvents();
     this.syncUi();
     this.syncModals();
   }
 
   private wireShellEvents(): void {
+    const updateGrid = () => {
+      this.scheduleAutoSave();
+      this.syncUi();
+    };
+    const grid = document.getElementById('beat-grid') as HTMLSelectElement;
+    grid.addEventListener('change', () => {
+      this.gridVisible = grid.value !== '0';
+      if (!this.gridVisible) this.snapBeats = false;
+      this.state.metronome.beatsPerBar = grid.value === '8' ? 8 : 4;
+      updateGrid();
+    });
+    document.getElementById('snap-beats')?.addEventListener('change', (event) => {
+      this.snapBeats = (event.currentTarget as HTMLInputElement).checked;
+      updateGrid();
+    });
+    document.getElementById('set-downbeat')?.addEventListener('click', () => {
+      this.state.metronome.offsetSec = Math.round(this.state.currentTimeSec * 1000) / 1000;
+      updateGrid();
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-nudge]').forEach(button => {
+      button.addEventListener('click', () => {
+        const m = this.state.metronome;
+        const next = nudgeDownbeat(m.offsetSec, button.dataset.nudge === '1' ? 1 : -1);
+        if (Math.abs(next) <= this.state.durationSec) m.offsetSec = next;
+        updateGrid();
+      });
+    });
     // In-app WebView guard banner (WeChat / XHS / QQ / Weibo / Lark / ?webview=1)
     document.getElementById('btn-webview-copy')?.addEventListener('click', (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
@@ -2300,6 +2395,7 @@ class LoopDeckApp {
         const nextTab = btn.dataset.mobileTabBtn as 'stage' | 'mixer' | 'trainer' | 'loop';
         if (!nextTab) return;
         this.state.mobileTab = nextTab;
+        if (nextTab !== 'loop') this.pedals.cancel();
         document.getElementById('deck-workspace')?.setAttribute('data-mobile-tab', nextTab);
         document.querySelectorAll<HTMLButtonElement>('[data-mobile-tab-btn]').forEach((b) => {
           b.classList.toggle('active', b.dataset.mobileTabBtn === nextTab);
@@ -2839,7 +2935,7 @@ class LoopDeckApp {
 
       if (this.state.draggingWaveHandle === 'A') {
         this.state.loop = normalizeABLoop(
-          time,
+          this.handleTime(time, 'A'),
           this.state.loop.pointB ?? Math.min(this.state.durationSec, time + 2),
           this.state.durationSec,
           true
@@ -2848,7 +2944,7 @@ class LoopDeckApp {
       } else if (this.state.draggingWaveHandle === 'B') {
         this.state.loop = normalizeABLoop(
           this.state.loop.pointA ?? 0,
-          time,
+          this.handleTime(time, 'B'),
           this.state.durationSec,
           true
         );
@@ -2891,6 +2987,19 @@ class LoopDeckApp {
 
   private syncUi(): void {
     const t = this.t;
+    const grid = document.getElementById('beat-grid') as HTMLSelectElement | null;
+    if (grid) {
+      grid.value = this.gridVisible ? String(this.state.metronome.beatsPerBar) : '0';
+      document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.beat-tools button, #snap-beats')
+        .forEach(el => { el.disabled = !this.gridVisible; });
+      (document.getElementById('snap-beats') as HTMLInputElement).checked = this.snapBeats;
+      document.getElementById('grid-offset')!.textContent = this.state.metronome.offsetSec.toFixed(3) + ' s';
+      const leds = document.getElementById('beat-leds')!;
+      if (leds.childElementCount !== this.state.metronome.beatsPerBar) {
+        leds.innerHTML = Array.from({ length: this.state.metronome.beatsPerBar },
+          (_, i) => `<span class="beat-led" data-beat-led="${i + 1}"></span>`).join('');
+      }
+    }
     const track = this.getActiveTrack();
 
     const headerTitle = document.getElementById('header-track-title');
@@ -3195,8 +3304,8 @@ class LoopDeckApp {
     if (!el) return;
     if (this.state.loop.pointA !== null && this.state.loop.pointB !== null) {
       const span = Math.max(0, this.state.loop.pointB - this.state.loop.pointA);
-      const bars = (span / ((60 / this.state.metronome.bpm) * 4)).toFixed(1);
-      el.textContent = `A ${formatTimecode(this.state.loop.pointA)} → B ${formatTimecode(this.state.loop.pointB)}  ·  ${span.toFixed(2)}s (${bars} bars)`;
+      const bars = (span / ((60 / this.state.metronome.bpm) * this.state.metronome.beatsPerBar)).toFixed(1);
+      el.textContent = `A ${formatTimecode(this.state.loop.pointA)} → B ${formatTimecode(this.state.loop.pointB)}  ·  ${span.toFixed(2)}s (${bars} ${this.state.locale === 'zh' ? '小节' : 'bars'})`;
       el.classList.toggle('active', this.state.loop.enabled);
     } else {
       el.textContent = this.t.noLoopSpan;
@@ -3408,7 +3517,7 @@ class LoopDeckApp {
         : `${this.t.loopCountLabel} ${isLoopReady(this.state.loop) ? 'ON' : 'OFF'}`;
     }
 
-    // Update 4 Beat LEDs
+    // Update the active count
     document.querySelectorAll<HTMLElement>('[data-beat-led]').forEach((led) => {
       const b = Number(led.dataset.beatLed);
       const lit = b === beatPos.beat;
@@ -3608,12 +3717,15 @@ class LoopDeckApp {
         }
         const ctx = this.waveCanvas.getContext('2d');
         if (ctx) {
-          const beats = generateBeatGrid(
+          const view = getWaveformViewWindow(this.state.durationSec, this.state.waveformZoom, this.state.waveformScrollSec);
+          const beats = this.gridVisible ? generateBeatGrid(
             this.state.durationSec,
             this.state.metronome.bpm,
             this.state.metronome.offsetSec,
-            this.state.metronome.beatsPerBar
-          );
+            this.state.metronome.beatsPerBar,
+            view.viewStartSec,
+            view.viewStartSec + view.viewDurationSec
+          ) : [];
           renderWaveformCanvas(ctx, {
             width: w,
             height: h,

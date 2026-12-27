@@ -145,12 +145,12 @@ describe('CLI Argument Parser, Stem Separation Plan & Session Bundler', () => {
 
     const ver = spawnSync(process.execPath, [cliPath, '--version'], { encoding: 'utf8' });
     expect(ver.status).toBe(0);
-    expect(ver.stdout.trim()).toBe('loopdeck v0.4.0');
+    expect(ver.stdout.trim()).toBe('loopdeck v0.5.0');
 
     const doc = spawnSync(process.execPath, [cliPath, 'doctor', '--json'], { encoding: 'utf8' });
     expect(doc.status).toBe(0);
     const docJson = JSON.parse(doc.stdout);
-    expect(docJson.version).toBe('0.4.0');
+    expect(docJson.version).toBe('0.5.0');
     expect(Array.isArray(docJson.tools)).toBe(true);
 
     const dry = spawnSync(

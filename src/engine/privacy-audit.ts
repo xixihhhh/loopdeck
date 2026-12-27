@@ -182,7 +182,7 @@ export function startLivePrivacyAudit(
 }
 
 export const LOOPDECK_STEMS_NPX_CMD =
-  'npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs';
+  'npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.5.0/loopdeck-0.5.0.tgz loopdeck stems ./dance.mp4 --out ./stems --model htdemucs';
 
 export const IN_APP_WEBVIEW_RE = /MicroMessenger|XiaoHongShu|xhs|QQ\/|Weibo|Lark/i;
 
