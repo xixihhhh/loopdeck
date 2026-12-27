@@ -32,7 +32,7 @@
 
 舞者、编舞师、歌手、吉他手与鼓手每天都要反复扒 8 拍动作、镜像翻转视频、单独听鼓组或消掉人声、把速度从 `0.70×` 慢慢练回 `1.00×`。市面上主流工具要么年费 **$48–$300**、免费版每月限 5 首，要么必须把未公开的排练视频上传到云端服务器。
 
-**LoopDeck** 将全部音视频处理搬进**本地浏览器内存**（Web Audio API + 60fps 高分 Canvas），打开网页即可拖入本地视频/音频零等待开练（点击顶栏「100% 本地运行 · 零云端上传」徽章可实时审计 `Uploaded Bytes: 0 B · External Requests: 0`，舞台右下角内置 iPhone `.mov` / B站 / YouTube 本地文件格式与 Demucs 拆四轨预处理指南），同时附带零运行时依赖的命令行工具 `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`，支持调用本机 FFmpeg / Demucs 离线拆四轨并打包练习工程。
+**LoopDeck** 将全部音视频处理搬进**本地浏览器内存**（Web Audio API + 60fps 高分 Canvas），打开网页即可拖入本地视频/音频零等待开练（点击顶栏查看浏览器观测到的外部请求次数，舞台右下角内置 iPhone `.mov` / B站 / YouTube 本地文件格式与 Demucs 拆四轨预处理指南），同时附带零运行时依赖的命令行工具 `npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`，支持调用本机 FFmpeg / Demucs 离线拆四轨并打包练习工程。
 
 | 核心能力 | LoopDeck（MIT 开源免费） | Moises.ai（$48–$300/年） | 传统镜像扒舞 App |
 | :--- | :---: | :---: | :---: |

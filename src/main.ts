@@ -101,7 +101,6 @@ import {
 import {
   detectInitialLocale,
   extractPastedMediaFiles,
-  formatAuditBytes,
   isEditableTarget,
   isInAppWebView,
   LOOPDECK_STEMS_NPX_CMD,
@@ -1680,11 +1679,9 @@ class LoopDeckApp {
                     <button id="btn-privacy-close" class="hw-btn hw-btn-xs" type="button">×</button>
                   </div>
                   <div class="privacy-metric-line mono">
-                    <span>${t.privacyUploaded}</span>
-                    <strong id="privacy-uploaded-val" style="color:var(--emerald)">0 B</strong>
-                    <span style="color:var(--ink-muted)">·</span>
                     <span>${t.privacyExternal}</span>
                     <strong id="privacy-external-val" style="color:var(--emerald)">0</strong>
+                    <span id="privacy-observed-info">${t.privacyNoUpload}</span>
                   </div>
                   <div class="privacy-meta-grid mono">
                     <div>
@@ -3157,8 +3154,8 @@ class LoopDeckApp {
   }
 
   private syncPrivacyAuditDom(): void {
-    const upEl = document.getElementById('privacy-uploaded-val');
-    if (upEl) upEl.textContent = formatAuditBytes(this.state.privacyAudit.uploadedBytes);
+    const status = document.getElementById('privacy-observed-info');
+    if (status) status.hidden = this.state.privacyAudit.externalRequests !== 0 || this.state.privacyAudit.uploadedBytes !== 0;
     const extEl = document.getElementById('privacy-external-val');
     if (extEl) extEl.textContent = String(this.state.privacyAudit.externalRequests);
     const locEl = document.getElementById('privacy-local-val');

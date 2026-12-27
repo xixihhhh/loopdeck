@@ -17,7 +17,7 @@
 - **Pitch-Preserving Speed & Auto Step-Up Trainer**: `0.25x–1.50x` speed control, `-6..+6` semitone transpose, 4-beat pre-roll count-in (`C`), tap-tempo BPM (`T`), and automatic step-up speed ladder across A-B loops.
 - **Export Trimmed A-B Practice Loop WAV**: Renders the exact A-B loop with your current 4-fader stem mix AND speed/Pitch Lock settings (Hann OLA time-stretch) into a downloadable local 16-bit PCM `.wav` track.
 - **Practice Session Log & Tempo Mastery Tracker**: Persists practice duration, completed loops, and highest mastered speed per track and section in `localStorage`, with CSV export.
-- **Live Zero-Upload Privacy Audit & Format Prep Tip**: Interactive `PerformanceObserver` privacy popover (`Uploaded Bytes: 0 B · External Requests: 0`), dropzone iPhone `.mov` / Bilibili / YouTube local MP4/WAV + Demucs prep guide, global `Ctrl+V / Cmd+V` media paste, WebView guard, automatic browser language detection, and touch-safe `390×844` mobile UX.
+- The network panel counts cross-origin resources observed by the browser. It cannot measure upload bytes. Files are processed locally.
 - **True Offline PWA**: Installable desktop/mobile web app powered by a cache-first Service Worker (`sw.js`) precaching every built studio asset with navigate-only fallback and clean `503` offline asset responses.
 
 ## CLI Quickstart (Node.js >= 20)

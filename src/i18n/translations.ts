@@ -157,7 +157,7 @@ export interface Translations {
   // v0.3.0 Privacy Audit, Dropzone Format Prep Tip & Mobile Nav
   privacyShortPill: string;
   privacyTitle: string;
-  privacyUploaded: string;
+  privacyNoUpload: string;
   privacyExternal: string;
   privacyObserverLabel: string;
   privacyObserverLive: string;
@@ -187,7 +187,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
   en: {
     appName: 'LoopDeck',
     appSubtitle: 'Offline Dance Mirror & Stem Deck',
-    offlineBadge: '100% LOCAL · ZERO UPLOAD',
+    offlineBadge: 'Local processing',
     queueBtn: 'Queue',
     importMediaBtn: 'Open Video / Audio',
     importStemsBtn: 'Load 4 Stems',
@@ -369,15 +369,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     toastStepUpMastered: 'Target tempo mastered!',
     toastSectionAdded: 'Added section bookmark',
 
-    privacyShortPill: '0 B Local',
-    privacyTitle: 'Live Zero-Upload Privacy Audit',
-    privacyUploaded: 'Uploaded Bytes:',
-    privacyExternal: 'External Requests:',
-    privacyObserverLabel: 'Monitor',
-    privacyObserverLive: 'PerformanceObserver Live',
+    privacyShortPill: 'Local',
+    privacyTitle: 'Browser network activity',
+    privacyNoUpload: 'No online upload observed',
+    privacyExternal: 'External requests observed: ',
+    privacyObserverLabel: 'Source',
+    privacyObserverLive: 'Browser resources',
     privacyLocalLoads: 'Local Origin Assets',
     privacyAirplaneTip:
-      'Verification tip: Turn on Airplane Mode or disconnect Wi-Fi before dropping your dance videos — Mirror Flip, 4-fader DSP/Stems & A-B WAV export work 100% locally.',
+      'Files are processed locally. This count covers cross-origin resources reported by the browser. It cannot measure upload traffic. Try Airplane Mode after loading the app.',
     formatTipBtn: 'Format & Stem Prep Tip',
     formatTipTitle: 'Video Format & Local Prep Tip',
     formatTipMovTitle: 'iPhone .MOV / Local Videos',
@@ -403,7 +403,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
   zh: {
     appName: 'LoopDeck · 扒练台',
     appSubtitle: '离线镜像扒舞 & 四轨分轨练习台',
-    offlineBadge: '100% 本地运行 · 零云端上传',
+    offlineBadge: '本地处理',
     queueBtn: '练习队列',
     importMediaBtn: '打开视频 / 音频',
     importStemsBtn: '导入四轨分轨',
@@ -585,15 +585,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     toastStepUpMastered: '恭喜！目标速度已达成',
     toastSectionAdded: '已添加彩色段落标记',
 
-    privacyShortPill: '0 B 零上传',
-    privacyTitle: '实时零上传隐私审计',
-    privacyUploaded: '已上传字节:',
-    privacyExternal: '外部请求:',
-    privacyObserverLabel: '审计引擎',
-    privacyObserverLive: 'PerformanceObserver 实时监测',
+    privacyShortPill: '本地',
+    privacyTitle: '浏览器网络记录',
+    privacyNoUpload: '未观测到联网上传',
+    privacyExternal: '浏览器观测到的外部请求：',
+    privacyObserverLabel: '数据来源',
+    privacyObserverLive: '浏览器资源记录',
     privacyLocalLoads: '同源本地资源',
     privacyAirplaneTip:
-      '验证小贴士：拖入排练视频前可先断开 Wi-Fi 或开启飞行模式，镜像翻转、四轨混音、变速不变调与 A-B WAV 导出照常 100% 离线运行。',
+      '文件在本机处理。这里仅统计浏览器记录的外部资源请求，无法测量上传流量。页面加载后，可开启飞行模式再试用。',
     formatTipBtn: '格式与四轨预处理指南',
     formatTipTitle: '本地视频格式 & 四轨预处理贴士',
     formatTipMovTitle: 'iPhone .MOV / 本地音视频',

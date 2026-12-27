@@ -33,7 +33,7 @@ Zero cloud upload · Unlimited local tracks · Free MIT alternative to Moises.ai
 
 Dancers, choreographers, singers, guitarists, and drummers spend hours looping tricky 8-counts, mirroring choreography, isolating drums or vocals, and ramping tempo from `70%` back up to `100%`. Existing tools either charge **$48–$300/year**, cap uploads at 5 songs/month, or upload private studio videos to remote servers.
 
-**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Click the top **`100% LOCAL · ZERO UPLOAD`** badge anytime to inspect live `PerformanceObserver` telemetry (`Uploaded Bytes: 0 B · External Requests: 0`), or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
+**LoopDeck** runs **entirely in local browser RAM** (Web Audio API + 60fps High-DPI Canvas) with an optional zero-dependency Node CLI (`npx -y --package https://github.com/xixihhhh/loopdeck/releases/download/v0.4.0/loopdeck-0.4.0.tgz loopdeck`) for local Demucs 4-stem preprocessing and offline session bundling. Inspect external requests reported by your browser, or open the dropzone **Video Format & Local Prep Tip** popover for iPhone `.mov` / Bilibili / YouTube local MP4/WAV & Demucs prep guidance.
 
 | Capability | LoopDeck (MIT) | Moises.ai ($48–$300/yr) | Paid Dance Mirror Apps |
 | :--- | :---: | :---: | :---: |
