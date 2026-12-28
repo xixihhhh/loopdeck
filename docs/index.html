@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>LoopDeck · 扒练台 — Offline Dance Mirror, 4-Fader Stem Mixer &amp; A-B Loop Deck</title>
+    <title>LoopDeck 扒练台 — A-B Loops, Dance Mirror &amp; 8-Count Practice</title>
     <meta
       name="description"
-      content="100% local-first offline installable PWA dance mirror, side-by-side local webcam posture compare (W), 4-fader stem/EQ mixer, pitch-preserving speed trainer, trimmed A-B WAV loop export, and tempo mastery tracker."
+      content="Mirror dance videos, slow down music and snap A-B loops to an 8-count waveform. Fine-tune the downbeat in 10 ms steps and map Web MIDI pedals or Bluetooth page turners."
     />
     <meta name="theme-color" content="#09090B" />
     <link rel="canonical" href="https://xixihhhh.github.io/loopdeck/" />
@@ -14,24 +14,23 @@
     <link rel="apple-touch-icon" href="./assets/icon-192.png" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LoopDeck" />
     <meta property="og:url" content="https://xixihhhh.github.io/loopdeck/" />
-    <meta property="og:title" content="LoopDeck · 扒练台 — Offline Dance Mirror, Webcam Compare &amp; 4-Fader Stem Deck" />
-    <meta
-      property="og:description"
-      content="Zero-upload dance mirror, local side-by-side webcam compare, 4-fader stem/EQ mixer, pitch-preserving step-up speed trainer, A-B WAV loop export, and practice mastery tracker."
-    />
-    <meta property="og:image" content="https://xixihhhh.github.io/loopdeck/assets/social-preview.png" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content="LoopDeck Obsidian Studio Dance Mirror and 4-Fader Stem Practice Deck" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:title" content="LoopDeck — Slow down dance videos and loop music offline" />
+    <meta property="og:description" content="Practice dance or piano with local A-B loops, an 8-count waveform and hands-free controls. 扒舞镜像视频变速，练琴练舞对齐 8 拍，用 Web MIDI 或蓝牙翻页脚踏控制播放。" />
+    <meta property="og:image" content="https://xixihhhh.github.io/loopdeck/assets/studio-obsidian.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="2880" />
+    <meta property="og:image:height" content="1800" />
+    <meta property="og:image:alt" content="LoopDeck dance mirror with a highlighted A-B loop on the waveform and four mixer faders" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="LoopDeck — Offline Dance Mirror, Webcam Compare &amp; 4-Fader Stem Deck" />
-    <meta
-      name="twitter:description"
-      content="100% offline installable PWA dance mirror with side-by-side webcam compare (W), 4-fader stem mixer, trimmed A-B WAV export, and tempo mastery tracker."
-    />
-    <meta name="twitter:image" content="https://xixihhhh.github.io/loopdeck/assets/social-preview.png" />
+    <meta name="twitter:title" content="LoopDeck — Slow down dance videos and loop music offline" />
+    <meta name="twitter:description" content="Practice dance or piano with local A-B loops, an 8-count waveform and hands-free controls. 扒舞镜像视频变速，练琴练舞对齐 8 拍，用 Web MIDI 或蓝牙翻页脚踏控制播放。" />
+    <meta name="twitter:image" content="https://xixihhhh.github.io/loopdeck/assets/studio-obsidian.png" />
+    <meta name="twitter:image:alt" content="LoopDeck dance mirror with a highlighted A-B loop on the waveform and four mixer faders" />
 
     <link
       rel="icon"
@@ -52,32 +51,220 @@
         "downloadUrl": "https://github.com/xixihhhh/loopdeck/releases",
         "license": "https://opensource.org/licenses/MIT",
         "screenshot": "https://xixihhhh.github.io/loopdeck/assets/studio-obsidian.png",
-        "description": "100% local-first offline PWA dance mirror, side-by-side local webcam posture compare, 4-fader stem/EQ mixer, pitch-preserving step-up speed trainer, A-B practice loop WAV export, and practice mastery tracker.",
+        "description": "Mirror dance videos, slow down music and snap A-B loops to an 8-count waveform. Fine-tune the downbeat in 10 ms steps and map Web MIDI pedals or Bluetooth page turners.",
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD"
         },
         "featureList": [
-          "60fps Dance Mirror with horizontal flip (M), 3.0x zoom, pan lock & frame stepping",
-          "Local Side-by-Side Webcam Mirror Compare (W) via getUserMedia with zero upload",
-          "Dual-mode 4-Fader Stem Sync & Mid-Side DSP practice mixer",
-          "Pitch-preserving speed trainer (0.25x-1.50x), key transpose & auto step-up ramp",
-          "Export trimmed A-B practice loop WAV with current 4-fader stem mix & speed settings",
-          "Persisted Practice Session Log & Tempo Mastery Tracker in localStorage",
-          "Installable offline PWA with cache-first Service Worker & Node CLI"
+          "Local audio and video playback with a horizontal dance mirror, zoom and frame stepping",
+          "A-B practice loops, pitch lock and step-up speed training from 0.25× to 1.50×",
+          "4-beat and 8-count waveform grids with 10 ms downbeat adjustments and beat snapping",
+          "Hands-free keyboard and Bluetooth page-turner bindings, plus Web MIDI Note and CC mapping in supported browsers",
+          "Four-channel mixing with user-supplied stems, stereo processing and WAV loop export",
+          "Offline web app, optional local webcam comparison and practice logs"
         ],
         "author": {
           "@type": "Person",
           "name": "xixihhhh",
           "url": "https://github.com/xixihhhh"
-        }
+        },
+        "inLanguage": [
+          "en",
+          "zh-CN"
+        ],
+        "image": "https://xixihhhh.github.io/loopdeck/assets/studio-obsidian.png"
       }
     </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "inLanguage": [
+          "en",
+          "zh-CN"
+        ],
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "How do I align the waveform with the first beat?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Choose the 8-count grid, pause on the first beat and select “Set downbeat here”. Nudge it earlier or later in 10 ms steps. Turn on Snap A/B to beat to align the loop handles with the grid."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Can I use a foot pedal while playing piano?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If your Bluetooth page turner sends PageUp, bind that key to jump back to A. For MIDI pedals, use a browser with Web MIDI. Tests cover keyboard shortcuts and MIDI Note and CC messages. Compatibility depends on your pedal’s mapping."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Does the four-track mixer separate a song?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For independent control, supply four prepared stems for vocals, drums, bass and instruments. With one stereo file the player can adjust frequency bands or reduce centered vocals. It cannot isolate four tracks from that file."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "en",
+            "name": "Can I practice offline?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Open LoopDeck online once so the browser can cache the app. Keep your audio and video files on the device and reopen them for offline playback. Practice files stay local."
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "怎样微调首拍，让 8 拍节拍对齐？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "选择 8 拍波形网格，在第一拍暂停，点「当前位置设为首拍」。用 −10 ms 或 +10 ms 逐步微调首拍，再开启「A/B 吸附到节拍」，拖动循环起止点就能对准节拍线。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "练琴时，怎样用蓝牙翻页脚踏控制播放？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在「脚踏板与翻页器」里，把翻页器发出的按键绑定到「跳回 A 点」。支持 Web MIDI 的浏览器也能连接 MIDI 踏板。翻页键盘快捷键和 Web MIDI 的 Note、CC 协议消息均已实测，实体踏板兼容性取决于设备映射。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "4 轨混音需要提前准备分轨吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "需要。请预先提供人声、鼓、贝斯和乐器四条分轨音频，才能独立调节音量。只打开一个立体声文件时，可以调节频段或减弱居中人声，播放器无法直接拆出四条独立音轨。"
+            }
+          },
+          {
+            "@type": "Question",
+            "inLanguage": "zh-CN",
+            "name": "如何用本地文件离线播放？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "首次联网打开 LoopDeck，等浏览器缓存好应用。把练习用的音频和视频保存在设备上，断网后重新打开应用并选择文件即可播放。练习素材不会上传。"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <style>
+      /* Let the guide scroll with the document until the player mounts. */
+      html:has(.practice-guide), body:has(.practice-guide) {
+        height: auto;
+        overflow: visible;
+      }
+      .practice-guide {
+        --accent: var(--orange, #f97316);
+        max-width: 1200px;
+        margin: auto;
+        padding: clamp(24px, 4vw, 58px) clamp(20px, 5vw, 56px) 64px;
+        font-size: 16px;
+        line-height: 1.65;
+        color: #c4c4ca;
+        overflow-wrap: anywhere;
+      }
+      .practice-guide header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: clamp(28px, 5vw, 64px);
+        padding-bottom: clamp(30px, 4vw, 54px);
+        border-bottom: 1px solid #323238;
+      }
+      .practice-guide header > div { flex: 1 1 350px; }
+      .practice-guide header > noscript { flex: 1.25 1 410px; min-width: 0; }
+      .practice-guide img { display: block; width: 100%; height: auto; border: 1px solid #323238; border-radius: 8px; }
+      .practice-guide h1, .practice-guide h2, .practice-guide dt { margin: 0; color: #f4f4f5; line-height: 1.3; }
+      .practice-guide h1 { font-size: clamp(38px, 5vw, 60px); letter-spacing: -0.05em; }
+      .practice-guide h1 span { color: var(--accent); font-size: 0.46em; letter-spacing: 0; }
+      .practice-guide header p { margin: 14px 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; }
+      .practice-guide nav { display: flex; gap: 24px; align-items: center; min-height: 44px; }
+      .practice-guide a { color: var(--accent); text-underline-offset: 4px; }
+      .practice-guide a:hover { color: white; }
+      .practice-guide a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+      .practice-guide small { display: block; margin-top: 12px; color: #a1a1aa; font-size: 14px; }
+      .practice-guide article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: clamp(36px, 6vw, 76px); }
+      .practice-guide section { padding-top: 32px; }
+      .practice-guide h2 { font-size: 23px; letter-spacing: -0.02em; }
+      .practice-guide h2 + p { margin: 12px 0 32px; }
+      .practice-guide kbd { padding: 1px 5px; border: 1px solid #45454b; border-radius: 4px; font-size: 0.9em; color: white; }
+      .practice-guide dt { font-size: 17px; font-weight: 600; margin-top: 24px; }
+      .practice-guide dd { margin: 8px 0 0; }
+      .practice-guide [lang="zh-CN"] { line-height: 1.8; }
+    </style>
     <script type="module" crossorigin src="./studio-assets/index-zA3T422R.js"></script>
     <link rel="stylesheet" crossorigin href="./studio-assets/index-1g8kp9Ib.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main id="root" class="practice-guide">
+        <header>
+          <div>
+            <h1>LoopDeck <span lang="zh-CN">扒练台</span></h1>
+            <p>Mirror a dance video or slow down a tricky passage. Set an A-B loop and bring it back up to tempo, one eight-count at a time.</p>
+            <p lang="zh-CN">用 A-B 循环练琴练舞。镜像翻转视频，放慢动作，把一个八拍练稳，再逐步提回原速。</p>
+            <nav aria-label="Quick start">
+              <a href="#en">English guide</a>
+              <a href="#zh" lang="zh-CN">中文指南</a>
+            </nav>
+            <noscript>
+              <small>Enable JavaScript to open the player.<br /><span lang="zh-CN">启用 JavaScript 即可开始练习。</span></small>
+            </noscript>
+          </div>
+          <noscript>
+            <img src="./assets/studio-obsidian.png" width="2880" height="1800" alt="LoopDeck dance mirror with a highlighted A-B loop on the waveform and four mixer faders" />
+          </noscript>
+        </header>
+        <article>
+          <section id="en" lang="en">
+            <h2>Loop one eight-count</h2>
+            <p>Open a local track or video. At 120 BPM, eight beats take four seconds. Set <kbd>A</kbd> on the first beat and <kbd>B</kbd> on the next downbeat after all eight counts. Press <kbd>M</kbd> to mirror the video. Start at 0.70× with pitch lock and speed up when the move feels natural.</p>
+            <h2>Frequently asked questions</h2>
+            <dl>
+              <dt>How do I align the waveform with the first beat?</dt>
+              <dd>Choose the 8-count grid, pause on the first beat and select “Set downbeat here”. Nudge it earlier or later in 10 ms steps. Turn on Snap A/B to beat to align the loop handles with the grid.</dd>
+              <dt>Can I use a foot pedal while playing piano?</dt>
+              <dd>If your Bluetooth page turner sends PageUp, bind that key to jump back to A. For MIDI pedals, use a browser with Web MIDI. Tests cover keyboard shortcuts and MIDI Note and CC messages. Compatibility depends on your pedal’s mapping.</dd>
+              <dt>Does the four-track mixer separate a song?</dt>
+              <dd>For independent control, supply four prepared stems for vocals, drums, bass and instruments. With one stereo file the player can adjust frequency bands or reduce centered vocals. It cannot isolate four tracks from that file.</dd>
+              <dt>Can I practice offline?</dt>
+              <dd>Yes. Open LoopDeck online once so the browser can cache the app. Keep your audio and video files on the device and reopen them for offline playback. Practice files stay local.</dd>
+            </dl>
+            <a href="https://github.com/xixihhhh/loopdeck/blob/main/README.md">Read the full guide</a>
+          </section>
+          <section id="zh" lang="zh-CN">
+            <h2>用 8 拍网格对齐动作</h2>
+            <p>打开本地音频或视频。以每分钟 120 拍为例，一个八拍正好 4 秒。第一拍设为 <kbd>A</kbd>，下一组的第一拍设为 <kbd>B</kbd>。扒舞时按 <kbd>M</kbd> 镜像翻转视频，锁定音调后从 0.70 倍速开始，动作熟练后再逐步提速。</p>
+            <h2>常见问题</h2>
+            <dl>
+              <dt>怎样微调首拍，让 8 拍节拍对齐？</dt>
+              <dd>选择 8 拍波形网格，在第一拍暂停，点「当前位置设为首拍」。用 −10 ms 或 +10 ms 逐步微调首拍，再开启「A/B 吸附到节拍」，拖动循环起止点就能对准节拍线。</dd>
+              <dt>练琴时，怎样用蓝牙翻页脚踏控制播放？</dt>
+              <dd>在「脚踏板与翻页器」里，把翻页器发出的按键绑定到「跳回 A 点」。支持 Web MIDI 的浏览器也能连接 MIDI 踏板。翻页键盘快捷键和 Web MIDI 的 Note、CC 协议消息均已实测，实体踏板兼容性取决于设备映射。</dd>
+              <dt>4 轨混音需要提前准备分轨吗？</dt>
+              <dd>需要。请预先提供人声、鼓、贝斯和乐器四条分轨音频，才能独立调节音量。只打开一个立体声文件时，可以调节频段或减弱居中人声，播放器无法直接拆出四条独立音轨。</dd>
+              <dt>如何用本地文件离线播放？</dt>
+              <dd>首次联网打开 LoopDeck，等浏览器缓存好应用。把练习用的音频和视频保存在设备上，断网后重新打开应用并选择文件即可播放。练习素材不会上传。</dd>
+            </dl>
+            <a href="https://github.com/xixihhhh/loopdeck/blob/main/README.zh-CN.md">查看完整中文指南</a>
+          </section>
+        </article>
+      </main>
+    </div>
   </body>
 </html>

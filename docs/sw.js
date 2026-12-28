@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'loopdeck-pwa-';
-const CACHE_NAME = 'loopdeck-pwa-v0.5.0-0e844c2641b7';
+const CACHE_NAME = 'loopdeck-pwa-v0.5.0-cf0322997b54';
 const CORE_ASSETS = [
   "./",
   "./index.html",
