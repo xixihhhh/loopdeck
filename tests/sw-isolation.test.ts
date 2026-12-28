@@ -30,7 +30,7 @@ it('reloads the shell on upgrade and keeps sibling caches and navigation fallbac
     fetch: async (req: Request, init?: RequestInit) => {
       if (!online) throw new Error('offline');
       // A still-fresh max-age=600 entry would serve the old, empty document.
-      const fresh = (init?.cache ?? req.cache) === 'reload';
+      const fresh = req.mode === 'navigate' ? init?.cache === 'reload' : req.cache === 'no-store';
       return new Response(fresh ? req.url : '', { headers: { 'Content-Type': 'text/html' } });
     },
   });
@@ -40,7 +40,7 @@ it('reloads the shell on upgrade and keeps sibling caches and navigation fallbac
       handlers.get(event)!({ waitUntil: (job: Promise<void>) => job.then(resolve, reject) });
     });
   }
-  expect([...store]).toEqual(['sibling-pwa-v3', 'other-' + prefix + 'old', expect.stringMatching('^' + prefix)]);
+  expect([...store]).toEqual(['sibling-pwa-v3', 'other-' + prefix + 'old', expect.stringMatching('^' + prefix + '.*-sw3-')]);
   expect(store.has(previous)).toBe(false);
   expect(entries.get('./')).toBe(scope);
   expect(entries.get('./index.html')).toBe(scope + 'index.html');

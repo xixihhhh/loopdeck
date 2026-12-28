@@ -50,14 +50,14 @@ const coreAssets = [
 
 const buildId = createHash('sha256').update(indexHtml).digest('hex').slice(0, 12);
 const swSource = `const CACHE_PREFIX = 'loopdeck-pwa-';
-const CACHE_NAME = 'loopdeck-pwa-v0.5.0-sw2-${buildId}';
+const CACHE_NAME = 'loopdeck-pwa-v0.5.0-sw3-${buildId}';
 const CORE_ASSETS = ${JSON.stringify(coreAssets, null, 2)};
 
-// An upgrade can arrive before the previous HTTP cache entries expire.
+// Bypass stale HTTP entries without replacing them if installation fails.
 async function precache() {
   const entries = await Promise.all(CORE_ASSETS.map(async (path) => {
     const url = new URL(path, self.registration.scope);
-    const response = await fetch(new Request(url, { cache: 'reload' }));
+    const response = await fetch(new Request(url, { cache: 'no-store' }));
     const isPage = path === './' || path.endsWith('.html');
     if (response.status !== 200 || response.redirected ||
         (isPage && !response.headers.get('Content-Type')?.includes('text/html'))) {
