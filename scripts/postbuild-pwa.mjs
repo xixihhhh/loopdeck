@@ -50,16 +50,27 @@ const coreAssets = [
 
 const buildId = createHash('sha256').update(indexHtml).digest('hex').slice(0, 12);
 const swSource = `const CACHE_PREFIX = 'loopdeck-pwa-';
-const CACHE_NAME = 'loopdeck-pwa-v0.5.0-${buildId}';
+const CACHE_NAME = 'loopdeck-pwa-v0.5.0-sw2-${buildId}';
 const CORE_ASSETS = ${JSON.stringify(coreAssets, null, 2)};
 
+// An upgrade can arrive before the previous HTTP cache entries expire.
+async function precache() {
+  const entries = await Promise.all(CORE_ASSETS.map(async (path) => {
+    const url = new URL(path, self.registration.scope);
+    const response = await fetch(new Request(url, { cache: 'reload' }));
+    const isPage = path === './' || path.endsWith('.html');
+    if (response.status !== 200 || response.redirected ||
+        (isPage && !response.headers.get('Content-Type')?.includes('text/html'))) {
+      throw new Error('Cannot precache ' + path);
+    }
+    return [path, response];
+  }));
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(entries.map(([path, response]) => cache.put(path, response)));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -87,7 +98,7 @@ self.addEventListener('fetch', (event) => {
   // Never store a deep link, error page or query result over the installed shell.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => {
+      fetch(request, { cache: 'reload' }).catch(async () => {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match('./index.html')) || offline();
       })
@@ -101,7 +112,7 @@ self.addEventListener('fetch', (event) => {
     const hit = await cache.match(request);
     if (hit) return hit;
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: 'reload' });
       if (response.status === 200 && response.type === 'basic' && !response.redirected && !url.search) {
         await cache.put(request, response.clone()).catch(() => {});
       }

@@ -1,20 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const scope = 'https://xixihhhh.github.io/loopdeck/';
 const prefix = 'loopdeck-pwa-';
 
-it('keeps sibling caches and only falls back to the shell for scoped navigation', async () => {
+it('reloads the shell on upgrade and keeps sibling caches and navigation fallback isolated', async () => {
   const handlers = new Map<string, (event: object) => void>();
-  const store = new Set([prefix + 'old', 'sibling-pwa-v3', 'other-' + prefix + 'old']);
-  const shell = new Response('shell');
+  const previous = prefix + 'v0.5.0-cf0322997b54';
+  const store = new Set([previous, 'sibling-pwa-v3', 'other-' + prefix + 'old']);
+  const entries = new Map<string, string>();
+  let online = true;
   const cache = {
-    addAll: async () => {},
-    match: async (key: unknown) => key === './index.html' ? shell : undefined,
+    put: async (key: string, response: Response) => { entries.set(key, await response.text()); },
+    match: async (key: string) => entries.has(key) ? new Response(entries.get(key)) : undefined,
   };
   runInNewContext(readFileSync('docs/sw.js', 'utf8'), {
-    URL, Response,
+    URL, Request, Response,
     self: {
       registration: { scope }, location: new URL(scope),
       clients: { claim: async () => {} }, skipWaiting: async () => {},
@@ -25,7 +27,12 @@ it('keeps sibling caches and only falls back to the shell for scoped navigation'
       keys: async () => Array.from(store),
       delete: async (key: string) => store.delete(key),
     },
-    fetch: async () => { throw new Error('offline'); },
+    fetch: async (req: Request, init?: RequestInit) => {
+      if (!online) throw new Error('offline');
+      // A still-fresh max-age=600 entry would serve the old, empty document.
+      const fresh = (init?.cache ?? req.cache) === 'reload';
+      return new Response(fresh ? req.url : '', { headers: { 'Content-Type': 'text/html' } });
+    },
   });
 
   for (const event of ['install', 'activate']) {
@@ -34,7 +41,9 @@ it('keeps sibling caches and only falls back to the shell for scoped navigation'
     });
   }
   expect([...store]).toEqual(['sibling-pwa-v3', 'other-' + prefix + 'old', expect.stringMatching('^' + prefix)]);
-  expect(store.has(prefix + 'old')).toBe(false);
+  expect(store.has(previous)).toBe(false);
+  expect(entries.get('./')).toBe(scope);
+  expect(entries.get('./index.html')).toBe(scope + 'index.html');
   function request(path: string, mode: string, method = 'GET') {
     let response: Promise<Response> | undefined;
     handlers.get('fetch')!({
@@ -46,8 +55,33 @@ it('keeps sibling caches and only falls back to the shell for scoped navigation'
   expect(request('../sibling/', 'navigate')).toBeUndefined();
   expect(request('https://elsewhere.example/loopdeck/', 'navigate')).toBeUndefined();
   expect(request('./action', 'cors', 'POST')).toBeUndefined();
-  expect(await request('./?offline=1', 'navigate')).toBe(shell);
+  expect(await (await request('./', 'navigate'))?.text()).toBe(scope);
+  online = false;
+  for (const path of ['./', './index.html', './?offline=1']) {
+    expect(await (await request(path, 'navigate'))?.text()).toBe(scope + 'index.html');
+  }
   const missing = await request('./missing.js', 'cors');
   expect(missing?.status).toBe(503);
   expect(missing?.headers.get('content-type')).toMatch(/^text\/plain/);
+});
+
+it('rejects a non-HTML shell before replacing a working installation', async () => {
+  const handlers = new Map<string, (event: object) => void>();
+  const open = vi.fn();
+  const skipWaiting = vi.fn();
+  runInNewContext(readFileSync('docs/sw.js', 'utf8'), {
+    URL, Request, Response, caches: { open },
+    self: {
+      registration: { scope }, skipWaiting,
+      addEventListener: (kind: string, fn: (event: object) => void) => handlers.set(kind, fn),
+    },
+    fetch: async (req: Request) => new Response('ok', {
+      headers: { 'Content-Type': req.url === scope + 'index.html' ? 'text/plain' : 'text/html' },
+    }),
+  });
+  let install!: Promise<void>;
+  handlers.get('install')!({ waitUntil: (job: Promise<void>) => { install = job; } });
+  await expect(install).rejects.toThrow('Cannot precache ./index.html');
+  expect(open).not.toHaveBeenCalled();
+  expect(skipWaiting).not.toHaveBeenCalled();
 });
